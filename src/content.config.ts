@@ -41,6 +41,8 @@ const projects = defineCollection({
           height: z.number().int().positive(),
           alt: z.string(),
           caption: z.string(),
+          // Also show this one under the summary on the homepage card.
+          card: z.boolean().default(false),
         }),
       )
       .max(6)

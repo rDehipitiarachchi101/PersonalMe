@@ -9,7 +9,7 @@ summary: >-
 context: CBC Hackathon, Spring 2026
 role: WhatsApp channel and the Sage AI coach
 team: Team of 5
-when: Apr 2026 (24 hours)
+when: Apr 2026 (5 hours)
 tools:
   - TypeScript
   - Next.js
@@ -19,12 +19,14 @@ tools:
   - Google Places API
   - Supabase
 stats:
-  - value: 24 h
+  - value: 5 h
     label: from idea to working demo
   - value: '5'
     label: people on the team
   - value: '3'
     label: layers from calendar to a specific meal
+  - value: $25
+    label: of Claude credits for the whole team
 screenshots:
   - src: /screenshots/meal-quest/title.webp
     width: 1440
@@ -37,6 +39,7 @@ screenshots:
     alt: Character creation step where the user chooses a lifestyle class such as The Traveler or The Homebound
     caption: Choosing a lifestyle class, which picks the playbook the coach uses.
   - src: /screenshots/meal-quest/dashboard.webp
+    card: true
     width: 1440
     height: 900
     alt: Dashboard with the character's stats, today's itinerary, active quests and a badge wall
@@ -47,6 +50,7 @@ screenshots:
     alt: 'Sage, the ambient coach, suggesting a grain bowl at Napa Farms Market in Terminal 2 before a flight boards'
     caption: Sage, the AI coach, planning the next meal around a flight.
   - src: /screenshots/meal-quest/mobile-dashboard.webp
+    card: true
     width: 600
     height: 1298
     alt: Meal Quest dashboard on a phone
@@ -85,7 +89,9 @@ restaurants. They need "skip the pretzel, there's a grill near your gate."
 - **The Sage coach.** I helped write the TypeScript for Sage, which calls Claude
   Opus through the Anthropic SDK for the recommendations that need the most
   reasoning: combining a schedule, a place and a person's goals into one piece of
-  advice.
+  advice. The whole team had $25 of Claude credits, so Opus, the most capable and
+  most expensive model, was saved for those recommendations instead of every
+  message.
 
 ## What I learned
 
@@ -96,7 +102,7 @@ restaurants. They need "skip the pretzel, there's a grill near your gate."
   hungry" and specific, useful advice from "boards in 90 minutes, Terminal 2,
   trying to eat more protein." Most of the coach's quality came from the input we
   built for it.
-- **Splitting the work cleanly matters.** With five people and 24 hours, the team
+- **Splitting the work cleanly matters.** With five people and 5 hours, the team
   plan gave each of us one area, so we could build in parallel without stepping on
   each other.
 

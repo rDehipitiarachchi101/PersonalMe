@@ -6,9 +6,22 @@ interface Props {
 }
 
 const { id } = Astro.props.project;
-const { title, date, when, summary, tools, featured, status, context, demoUrl, codeUrl } =
-  Astro.props.project.data;
+const {
+  title,
+  date,
+  when,
+  summary,
+  tools,
+  featured,
+  status,
+  context,
+  demoUrl,
+  codeUrl,
+  screenshots,
+} = Astro.props.project.data;
 const page = `/projects/${id}/`;
+// Screenshots marked `card: true` in the project file appear under the summary.
+const previews = screenshots.filter((shot) => shot.card);
 ---
 
 <article id={`project-${id}`} class:list={['card', { featured }]}>
@@ -21,6 +34,23 @@ const page = `/projects/${id}/`;
     <time datetime={date.toISOString().slice(0, 10)}>{when}</time>
     {context && <p class="context">{context}</p>}
     <p class="summary">{summary}</p>
+    {previews.length > 0 && (
+      /* A shortcut to the page: hidden from screen readers and Tab, since
+         "View project" below is the same link */
+      <a class="previews" href={page} tabindex="-1" aria-hidden="true">
+        {previews.map((shot) => (
+          <img
+            src={shot.src}
+            alt=""
+            width={shot.width}
+            height={shot.height}
+            style={`--ratio: ${shot.width / shot.height}`}
+            loading="lazy"
+            decoding="async"
+          />
+        ))}
+      </a>
+    )}
     <p class="links">
       <a class="more" href={page}>
         View project →
@@ -105,6 +135,35 @@ const page = `/projects/${id}/`;
   .summary {
     margin: 0.9rem 0 0;
     line-height: 1.6;
+  }
+  /* Screenshot strip: same height for all, width from each image's shape */
+  .previews {
+    --preview-h: clamp(190px, 24vw, 250px);
+    display: flex;
+    gap: 0.75rem;
+    margin: 1.1rem 0 0;
+    overflow: hidden;
+  }
+  .previews img {
+    /* Wide shots give up width first when the card is narrow (cropped, not squashed) */
+    flex: 0 1 auto;
+    min-width: 0;
+    height: var(--preview-h);
+    width: calc(var(--preview-h) * var(--ratio));
+    object-fit: cover;
+    object-position: top;
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px var(--edge);
+    background: #1b2230;
+    transition: transform 0.25s;
+  }
+  .previews:hover img {
+    transform: translateY(-3px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .previews img {
+      transition: none;
+    }
   }
   .links {
     margin: 1rem 0 0;

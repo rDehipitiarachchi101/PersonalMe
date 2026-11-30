@@ -36,7 +36,7 @@ export const experience: Role[] = [
     start: '2026-04',
     end: '2026-04',
     summary:
-      'Team of 5, 24 hours: built the WhatsApp channel (Twilio webhooks, nudges, quick replies) and helped write Sage, the AI coach that uses Claude Opus to plan meals around your calendar.',
+      'Team of 5, 5 hours: built the WhatsApp channel (Twilio webhooks, nudges, quick replies) and helped write Sage, the AI coach that uses Claude Opus to plan meals around your calendar.',
     projects: ['meal-quest'],
   },
   {

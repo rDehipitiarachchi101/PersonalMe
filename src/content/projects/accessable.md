@@ -29,6 +29,7 @@ stats:
     label: people building the app
 screenshots:
   - src: /screenshots/accessable/priorities.webp
+    card: true
     width: 600
     height: 1304
     alt: AccessAble settings listing what the app mentions first (hazards, navigation, people, signs, landmarks) and which announcements are spoken automatically
@@ -39,6 +40,7 @@ screenshots:
     alt: AccessAble home screen after scanning an NFC tag, showing the tag label Elevator under the Scan Tag button
     caption: 'NFC tags (my feature): a scanned sticker on an elevator is read out loud.'
   - src: /screenshots/accessable/voice-commands.webp
+    card: true
     width: 600
     height: 1304
     alt: AccessAble voice commands sheet with Repeat warning, Describe surroundings and Describe location
