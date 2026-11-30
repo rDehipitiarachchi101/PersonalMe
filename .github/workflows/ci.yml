@@ -43,6 +43,7 @@ jobs:
             --no-progress
             --root-dir "${{ github.workspace }}/dist"
             --exclude 'linkedin\.com'
+            --exclude 'rison\.dehip\.dev'
             'dist/**/*.html'
           fail: true
 

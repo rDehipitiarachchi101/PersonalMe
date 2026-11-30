@@ -5,16 +5,37 @@ interface Props {
   description: string;
 }
 const { title, description } = Astro.props;
+
+// Link previews (iMessage, Slack, LinkedIn) need full URLs, built from `site` in astro.config.
+const pageUrl = new URL(Astro.url.pathname, Astro.site);
+const imageUrl = new URL('/og.jpg', Astro.site);
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The .ico is for older browsers; sizes="32x32" lets modern ones pick the sharper SVG -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <!-- Link preview card: each page's own title and description, one shared image -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Rison Dehipitiarachchi" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Rison Dehipitiarachchi's portfolio: a night beach scene with Rison's name and photo"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={pageUrl} />
     <!-- Pick the theme before the page draws, so it never flashes the wrong one:
          a saved choice wins, otherwise follow the system setting. -->
     <script is:inline>
