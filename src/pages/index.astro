@@ -50,6 +50,9 @@ const projects = await getSortedProjects();
           Download resume
         </a>
       </p>
+      <p class="gt">
+        Georgia Tech: <a href={`mailto:${site.gtEmail}`}>{site.gtEmail}</a>
+      </p>
     </footer>
   </main>
 
@@ -96,5 +99,14 @@ const projects = await getSortedProjects();
   }
   footer a {
     color: #ffd99a;
+  }
+  /* Backup address: smaller and softer so Gmail reads as the main contact */
+  .gt {
+    margin-top: -0.4rem;
+    font-size: 0.9rem;
+    color: rgb(243 230 210 / 0.75);
+  }
+  .gt a {
+    color: inherit;
   }
 </style>

@@ -4,6 +4,15 @@
 // The envelope (email) and the pulsing resume (download) lie on the sand.
 import { site } from '../data/site';
 import ThemeToggle from './ThemeToggle.astro';
+
+// The boat's shapes, drawn twice: once as the boat and once flipped as its reflection.
+const boatShapes = [
+  { d: 'M19 9 L19 24 L9 24 Z', fill: '#f1c9b5' },
+  { d: 'M21 4 L21 24 L33 24 Z', fill: '#fff4e8' },
+  { d: 'M20 3 V27', stroke: '#4c2230' },
+  { d: 'M3 26 H37 L31 32 H9 Z', fill: '#5a2e36' },
+  { d: 'M3 26 H37 L36 27.5 H4 Z', fill: '#c97c68' },
+];
 ---
 
 <header class="beach" id="top">
@@ -177,11 +186,9 @@ import ThemeToggle from './ThemeToggle.astro';
       aria-label="Scene credit"
     >
       <svg viewBox="0 0 40 36" aria-hidden="true">
-        <path d="M19 9 L19 24 L9 24 Z" fill="#f1c9b5" />
-        <path d="M21 4 L21 24 L33 24 Z" fill="#fff4e8" />
-        <path d="M20 3 V27" stroke="#4c2230" stroke-width="1.5" />
-        <path d="M3 26 H37 L31 32 H9 Z" fill="#5a2e36" />
-        <path d="M3 26 H37 L36 27.5 H4 Z" fill="#c97c68" />
+        {boatShapes.map((s) => (
+          <path d={s.d} fill={s.fill} stroke={s.stroke} stroke-width={s.stroke && 1.5} />
+        ))}
       </svg>
       <!-- Stern lantern: lit at night -->
       <span class="lantern" aria-hidden="true"></span>
@@ -189,6 +196,14 @@ import ThemeToggle from './ThemeToggle.astro';
     <p class="credit" id="boat-credit" role="note">
       Scene inspired by the airbrush art of Shusei Nagaoka, <cite>Androla in Labyrinth</cite> (1984)
     </p>
+    <!-- The boat mirrored in the water: flipped at the hull's waterline, faded and wobbling -->
+    <span class="boat-reflection" aria-hidden="true">
+      <svg viewBox="0 0 40 36">
+        {boatShapes.map((s) => (
+          <path d={s.d} fill={s.fill} stroke={s.stroke} stroke-width={s.stroke && 1.5} />
+        ))}
+      </svg>
+    </span>
     <!-- The lantern's light broken up on the water below the boat -->
     <span class="lantern-reflection" aria-hidden="true"></span>
   </div>
@@ -332,6 +347,7 @@ import ThemeToggle from './ThemeToggle.astro';
 <style>
   /* Tiny boat on the sea, gently bobbing */
   .boat {
+    --boat-w: clamp(24px, 2.4vw, 34px);
     position: absolute;
     left: 42%;
     top: calc(var(--horizon) + 3%);
@@ -339,7 +355,7 @@ import ThemeToggle from './ThemeToggle.astro';
   }
   .boat button {
     display: block;
-    width: clamp(24px, 2.4vw, 34px);
+    width: var(--boat-w);
     padding: 0;
     border: 0;
     background: none;
@@ -380,7 +396,11 @@ import ThemeToggle from './ThemeToggle.astro';
     filter: blur(1.2px);
     opacity: 0;
     transform-origin: top center;
+    /* Fades in and out with the lantern (same 0.8s). The shimmer runs all the
+       time but only touches size and brightness: an animation on opacity would
+       override this transition and make the light pop on and off instead. */
     transition: opacity 0.8s;
+    animation: shimmer 1.6s ease-in-out infinite;
     pointer-events: none;
   }
   :global([data-theme='dark']) .lantern {
@@ -388,17 +408,16 @@ import ThemeToggle from './ThemeToggle.astro';
   }
   :global([data-theme='dark']) .lantern-reflection {
     opacity: 0.8;
-    animation: shimmer 1.6s ease-in-out infinite;
   }
   @keyframes shimmer {
     0%,
     100% {
       transform: scaleX(1) scaleY(1);
-      opacity: 0.8;
+      filter: blur(1.2px) brightness(1);
     }
     50% {
       transform: scaleX(1.6) scaleY(0.9);
-      opacity: 0.55;
+      filter: blur(1.2px) brightness(0.7);
     }
   }
   /* At night the boat itself is a dark shape; only the lantern shines */
@@ -423,6 +442,58 @@ import ThemeToggle from './ThemeToggle.astro';
     50% {
       transform: translateY(-2px) rotate(2deg);
     }
+  }
+
+  /* The reflection sits exactly over the boat, then flips around the hull's
+     waterline (y 32 of 36 in the drawing), so it hangs below the boat */
+  .boat-reflection {
+    position: absolute;
+    /* Tucked 2px up and behind the hull, so the boat never looks lifted off it */
+    z-index: -1;
+    left: 0;
+    top: -2px;
+    width: var(--boat-w);
+    opacity: 0.35;
+    filter: blur(0.6px);
+    pointer-events: none;
+    transition:
+      opacity 0.8s,
+      filter 0.8s;
+    animation: ripple 1.8s ease-in-out infinite;
+  }
+  .boat-reflection svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform-origin: 50% 88.9%;
+    transform: scaleY(-1);
+    /* Strong at the hull, gone before the sail tops: rough water breaks it up */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 35%, #000 89%);
+    mask-image: linear-gradient(to bottom, transparent 35%, #000 89%);
+    /* Same timing as the boat's bob, mirrored: boat up, reflection down */
+    animation: reflect-bob 3.2s ease-in-out infinite;
+  }
+  @keyframes reflect-bob {
+    0%,
+    100% {
+      transform: translateY(0) scaleY(-1) rotate(-2deg);
+    }
+    50% {
+      transform: translateY(2px) scaleY(-1) rotate(2deg);
+    }
+  }
+  @keyframes ripple {
+    0%,
+    100% {
+      transform: scaleX(1);
+    }
+    50% {
+      transform: scaleX(1.08);
+    }
+  }
+  :global([data-theme='dark']) .boat-reflection {
+    opacity: 0.3;
+    filter: brightness(0.55) saturate(0.7) blur(0.6px);
   }
   .credit {
     position: absolute;
@@ -641,7 +712,7 @@ import ThemeToggle from './ThemeToggle.astro';
   .portrait {
     position: relative;
     flex: none;
-    width: clamp(84px, 10vw, 150px);
+    width: clamp(100px, 12vw, 180px);
     aspect-ratio: 1;
   }
   /* A soft glow behind, like the haze around the moon */
@@ -978,7 +1049,7 @@ import ThemeToggle from './ThemeToggle.astro';
       gap: 0.5rem;
     }
     .portrait {
-      width: 72px;
+      width: 88px;
     }
     .intro h1 {
       font-size: clamp(2rem, 9vw, 2.6rem);
@@ -1008,6 +1079,8 @@ import ThemeToggle from './ThemeToggle.astro';
     }
     .foam,
     .boat button,
+    .boat-reflection,
+    .boat-reflection svg,
     .lantern-reflection {
       animation: none !important;
     }
