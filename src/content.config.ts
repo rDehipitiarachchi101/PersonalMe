@@ -29,6 +29,19 @@ const projects = defineCollection({
       .string()
       .regex(/^\/videos\/.+\.(mp4|webm)$/, 'Put demo videos in public/videos/')
       .optional(),
+    // Phone screenshots in public/screenshots/, shown in a row with captions.
+    screenshots: z
+      .array(
+        z.object({
+          src: z
+            .string()
+            .regex(/^\/screenshots\/.+\.(webp|png|jpg)$/, 'Put screenshots in public/screenshots/'),
+          alt: z.string(),
+          caption: z.string(),
+        }),
+      )
+      .max(6)
+      .default([]),
     // Big-number callouts at the top of the page.
     stats: z
       .array(z.object({ value: z.string(), label: z.string() }))

@@ -17,8 +17,21 @@ export async function getStaticPaths() {
 }
 
 const { project, next } = Astro.props;
-const { title, summary, role, team, when, status, context, video, stats, tools, demoUrl, codeUrl } =
-  project.data;
+const {
+  title,
+  summary,
+  role,
+  team,
+  when,
+  status,
+  context,
+  video,
+  screenshots,
+  stats,
+  tools,
+  demoUrl,
+  codeUrl,
+} = project.data;
 const { Content } = await render(project);
 const inProgress = status === 'in-progress';
 ---
@@ -89,6 +102,27 @@ const inProgress = status === 'in-progress';
           <video src={video} controls muted playsinline preload="metadata" />
           <figcaption>Demo</figcaption>
         </figure>
+      )}
+
+      {/* Phone screenshots in one row; on narrow screens the row scrolls sideways */}
+      {screenshots.length > 0 && (
+        <ul class="shots" tabindex="0" aria-label="Screenshots">
+          {screenshots.map((shot) => (
+            <li>
+              <figure>
+                <img
+                  src={shot.src}
+                  alt={shot.alt}
+                  width="600"
+                  height="1304"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>{shot.caption}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
       )}
 
       <div class="prose">
@@ -233,6 +267,43 @@ const inProgress = status === 'in-progress';
   .demo figcaption {
     margin-top: 0.4rem;
     font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .shots {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(170px, 1fr);
+    gap: 1rem;
+    margin: 2rem 0 0;
+    padding: 0 0 0.5rem;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+  .shots:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+  .shots li {
+    scroll-snap-align: start;
+  }
+  .shots figure {
+    margin: 0;
+  }
+  .shots img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 18px;
+    box-shadow: 0 0 0 1px var(--edge);
+    background: #1b2230;
+  }
+  .shots figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
     color: var(--muted);
   }
 
