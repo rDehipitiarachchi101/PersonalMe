@@ -9,7 +9,7 @@ summary: >-
 context: Part of BEATS, GT Animal Lab
 role: Developer # TODO(Rison): your actual title on the BEATS team
 team: BEATS research team, GT Animal Lab
-when: Fall 2026
+when: Sep – Nov 2026
 tools:
   - C++
   - Arduino

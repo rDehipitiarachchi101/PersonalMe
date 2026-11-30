@@ -10,7 +10,7 @@ context: GT iOS Club, Fall 2026
 status: in-progress
 role: Computer vision developer
 team: GT iOS Club, 25–28 people (computer vision subteam of 7–9)
-when: Fall 2026
+when: Aug 2026 – present
 tools:
   - Swift
   - SwiftUI

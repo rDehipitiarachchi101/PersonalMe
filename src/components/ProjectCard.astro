@@ -6,10 +6,9 @@ interface Props {
 }
 
 const { id } = Astro.props.project;
-const { title, date, summary, tools, featured, status, context, demoUrl, codeUrl } =
+const { title, date, when, summary, tools, featured, status, context, demoUrl, codeUrl } =
   Astro.props.project.data;
 const page = `/projects/${id}/`;
-const when = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 
 <article id={`project-${id}`} class:list={['card', { featured }]}>
@@ -55,10 +54,10 @@ const when = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric',
     gap: 1.5rem;
     padding: clamp(1.25rem, 3vw, 2rem);
     border-radius: 18px;
-    background: rgb(255 249 238 / 0.92);
-    color: #2b1d24;
+    background: var(--paper);
+    color: var(--ink);
     box-shadow:
-      inset 0 0 0 1px rgb(120 80 60 / 0.25),
+      inset 0 0 0 1px var(--edge),
       0 18px 40px rgb(40 20 20 / 0.25);
   }
   .card.featured {
@@ -73,10 +72,10 @@ const when = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric',
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #a8641c;
+    color: var(--accent);
   }
   .badge.building {
-    color: #3f6a5a;
+    color: var(--building);
   }
   h3 {
     margin: 0;
@@ -95,12 +94,12 @@ const when = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric',
     margin: 0.35rem 0 0;
     font-size: 0.9rem;
     font-weight: 600;
-    color: #8a5a3c;
+    color: var(--context);
   }
   time {
     display: block;
     margin-top: 0.2rem;
-    color: #7a5a5a;
+    color: var(--muted);
     font-size: 0.95rem;
   }
   .summary {
@@ -114,17 +113,17 @@ const when = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric',
     flex-wrap: wrap;
   }
   .links a {
-    color: #3247a8;
+    color: var(--link);
     font-weight: 600;
   }
   .links a.more {
-    color: #a8641c;
+    color: var(--accent);
   }
 
   .tools {
     padding: 1rem 1.1rem;
     border-radius: 12px;
-    background: #efe2cb;
+    background: var(--panel);
     align-self: start;
   }
   .tools h4 {
@@ -132,7 +131,7 @@ const when = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric',
     font-size: 0.8rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #7a5a5a;
+    color: var(--muted);
   }
   .tools ul {
     margin: 0;
@@ -145,7 +144,7 @@ const when = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric',
   .tools li {
     padding: 0.25rem 0.6rem;
     border-radius: 999px;
-    background: #fff8ec;
+    background: var(--chip);
     font-size: 0.85rem;
   }
 

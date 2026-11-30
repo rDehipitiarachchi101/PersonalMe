@@ -15,6 +15,18 @@ const { title, description } = Astro.props;
     <link rel="icon" href="/favicon.ico" />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <!-- Pick the theme before the page draws, so it never flashes the wrong one:
+         a saved choice wins, otherwise follow the system setting. -->
+    <script is:inline>
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+      })();
+    </script>
   </head>
   <body>
     <slot />
@@ -44,6 +56,45 @@ const { title, description } = Astro.props;
         #2a1b2c 100%
       );
     color-scheme: light;
+
+    /* Theme tokens: colors for cards and pages, swapped as one set at night */
+    --paper: rgb(255 249 238 / 0.94);
+    --ink: #2b1d24;
+    --ink-soft: #4a3438;
+    --muted: #7a5a5a;
+    --panel: #efe2cb;
+    --chip: #fff8ec;
+    --link: #3247a8;
+    --accent: #a8641c;
+    --context: #8a5a3c;
+    --building: #3f6a5a;
+    --rule: rgb(120 80 60 / 0.2);
+    --edge: rgb(120 80 60 / 0.25);
+    --ground-ink: #2b1d24;
+    --lede: #5a3c34;
+  }
+  /* Night: the ground under the moonlit sand, and dark "paper" with light text */
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --underground:
+      var(--grain-light) 0 0 / 130px, var(--grain-coarse) 0 0 / 160px,
+      var(--grain-coarse) 40px 70px / 97px,
+      repeating-linear-gradient(to bottom, transparent 0 140px, rgb(0 0 0 / 0.12) 140px 146px),
+      linear-gradient(to bottom, #4f5068 0%, #3a3852 25%, #26233d 50%, #17152a 75%, #0c0b18 100%);
+    --paper: rgb(30 27 50 / 0.94);
+    --ink: #f1ecf7;
+    --ink-soft: #d8d0e6;
+    --muted: #aa9fc0;
+    --panel: #2d2847;
+    --chip: #3c355c;
+    --link: #a9bcff;
+    --accent: #f0b866;
+    --context: #e8ab82;
+    --building: #8fd3b6;
+    --rule: rgb(220 210 255 / 0.16);
+    --edge: rgb(210 200 255 / 0.14);
+    --ground-ink: #f1ecf7;
+    --lede: #cfc6e0;
   }
   html {
     scroll-behavior: smooth;
@@ -51,6 +102,7 @@ const { title, description } = Astro.props;
   body {
     margin: 0;
     background: #2a1b2c;
+    transition: background-color 0.4s;
     font-family: 'Avenir Next', Avenir, 'Futura', 'Century Gothic', system-ui, sans-serif;
   }
   h1,

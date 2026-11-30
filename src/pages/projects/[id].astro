@@ -3,6 +3,7 @@
 // The frontmatter fills the header; the Markdown body is the write-up.
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import ThemeToggle from '../../components/ThemeToggle.astro';
 import { site } from '../../data/site';
 import { getSortedProjects } from '../../lib/projects';
 
@@ -23,6 +24,7 @@ const inProgress = status === 'in-progress';
 ---
 
 <Base title={`${title} | ${site.name}`} description={summary}>
+  <ThemeToggle pinned />
   <main class="underground">
     <article class="page">
       <a class="back" href={`/#project-${project.id}`}>
@@ -123,21 +125,21 @@ const inProgress = status === 'in-progress';
     margin: 0 auto;
     padding: clamp(1.25rem, 4vw, 3rem);
     border-radius: 20px;
-    background: rgb(255 249 238 / 0.95);
-    color: #2b1d24;
+    background: var(--paper);
+    color: var(--ink);
     box-shadow:
-      inset 0 0 0 1px rgb(120 80 60 / 0.25),
+      inset 0 0 0 1px var(--edge),
       0 24px 60px rgb(40 20 20 / 0.35);
     line-height: 1.65;
   }
   a {
-    color: #3247a8;
+    color: var(--link);
   }
   .back {
     display: inline-block;
     margin-bottom: 1.5rem;
     font-weight: 600;
-    color: #a8641c;
+    color: var(--accent);
     text-decoration: none;
   }
   .back:hover,
@@ -150,7 +152,7 @@ const inProgress = status === 'in-progress';
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #3f6a5a;
+    color: var(--building);
   }
   h1 {
     margin: 0;
@@ -160,12 +162,12 @@ const inProgress = status === 'in-progress';
   .context {
     margin: 0.5rem 0 0;
     font-weight: 600;
-    color: #8a5a3c;
+    color: var(--context);
   }
   .summary {
     margin: 0.75rem 0 0;
     font-size: 1.15rem;
-    color: #4a3438;
+    color: var(--ink-soft);
   }
 
   .meta {
@@ -174,14 +176,14 @@ const inProgress = status === 'in-progress';
     gap: 0.75rem 1.5rem;
     margin: 1.75rem 0 0;
     padding: 1rem 0;
-    border-block: 1px solid rgb(120 80 60 / 0.2);
+    border-block: 1px solid var(--rule);
   }
   .meta dt {
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #7a5a5a;
+    color: var(--muted);
   }
   .meta dd {
     margin: 0.15rem 0 0;
@@ -205,18 +207,18 @@ const inProgress = status === 'in-progress';
   .stats li {
     padding: 0.9rem 1rem;
     border-radius: 12px;
-    background: #efe2cb;
+    background: var(--panel);
   }
   .stats strong {
     display: block;
     font-family: 'Futura', 'Avenir Next', system-ui, sans-serif;
     font-size: 1.8rem;
     line-height: 1.1;
-    color: #a8641c;
+    color: var(--accent);
   }
   .stats span {
     font-size: 0.9rem;
-    color: #5a3c34;
+    color: var(--muted);
   }
 
   .demo {
@@ -241,7 +243,7 @@ const inProgress = status === 'in-progress';
   .demo figcaption {
     margin-top: 0.4rem;
     font-size: 0.85rem;
-    color: #7a5a5a;
+    color: var(--muted);
   }
 
   /* The Markdown write-up */
@@ -259,7 +261,7 @@ const inProgress = status === 'in-progress';
   .prose :global(code) {
     padding: 0.1em 0.35em;
     border-radius: 5px;
-    background: #efe2cb;
+    background: var(--panel);
     font-size: 0.9em;
   }
   /* Placeholders the owner still needs to fill in stand out until they're replaced */
@@ -278,7 +280,7 @@ const inProgress = status === 'in-progress';
     font-size: 0.8rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #7a5a5a;
+    color: var(--muted);
   }
   .tools ul {
     display: flex;
@@ -291,14 +293,14 @@ const inProgress = status === 'in-progress';
   .tools li {
     padding: 0.25rem 0.6rem;
     border-radius: 999px;
-    background: #efe2cb;
+    background: var(--chip);
     font-size: 0.85rem;
   }
 
   .next {
     margin-top: 2.5rem;
     padding-top: 1.25rem;
-    border-top: 1px solid rgb(120 80 60 / 0.2);
+    border-top: 1px solid var(--rule);
     text-align: right;
     font-weight: 600;
   }
