@@ -104,17 +104,18 @@ const inProgress = status === 'in-progress';
         </figure>
       )}
 
-      {/* Phone screenshots in one row; on narrow screens the row scrolls sideways */}
+      {/* Screenshots in one row at the same height, phone or desktop;
+          the row scrolls sideways when they don't all fit */}
       {screenshots.length > 0 && (
         <ul class="shots" tabindex="0" aria-label="Screenshots">
           {screenshots.map((shot) => (
-            <li>
+            <li style={`--ratio: ${shot.width / shot.height}`}>
               <figure>
                 <img
                   src={shot.src}
                   alt={shot.alt}
-                  width="600"
-                  height="1304"
+                  width={shot.width}
+                  height={shot.height}
                   loading="lazy"
                   decoding="async"
                 />
@@ -271,9 +272,10 @@ const inProgress = status === 'in-progress';
   }
 
   .shots {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(170px, 1fr);
+    /* Every screenshot is this tall; its width follows its shape (--ratio) */
+    --shot-h: clamp(340px, 42vw, 370px);
+    display: flex;
+    align-items: flex-start;
     gap: 1rem;
     margin: 2rem 0 0;
     padding: 0 0 0.5rem;
@@ -287,6 +289,9 @@ const inProgress = status === 'in-progress';
     border-radius: 8px;
   }
   .shots li {
+    flex: none;
+    /* Very wide shots (like a banner) are capped so they don't fill the row */
+    width: min(calc(var(--shot-h) * var(--ratio)), 85vw, 640px);
     scroll-snap-align: start;
   }
   .shots figure {

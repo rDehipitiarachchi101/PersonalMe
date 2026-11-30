@@ -29,15 +29,23 @@ stats:
     label: people building the app
 screenshots:
   - src: /screenshots/accessable/priorities.webp
+    width: 600
+    height: 1304
     alt: AccessAble settings listing what the app mentions first (hazards, navigation, people, signs, landmarks) and which announcements are spoken automatically
     caption: 'Announcement priorities (my feature): what the app says first, and what it says only when asked.'
   - src: /screenshots/accessable/nfc-tag.webp
+    width: 600
+    height: 1304
     alt: AccessAble home screen after scanning an NFC tag, showing the tag label Elevator under the Scan Tag button
     caption: 'NFC tags (my feature): a scanned sticker on an elevator is read out loud.'
   - src: /screenshots/accessable/voice-commands.webp
+    width: 600
+    height: 1304
     alt: AccessAble voice commands sheet with Repeat warning, Describe surroundings and Describe location
     caption: Voice commands, so the app works without looking at the screen.
   - src: /screenshots/accessable/search.webp
+    width: 600
+    height: 1304
     alt: AccessAble destination search with place categories and saved locations
     caption: Destination search, built by the wider team.
 # video: /videos/accessable.mp4   (team demo, later this week)

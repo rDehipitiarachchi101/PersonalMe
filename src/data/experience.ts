@@ -31,12 +31,13 @@ export const experience: Role[] = [
     projects: ['lean-tracker', 'capsule-lean-sensor'],
   },
   {
-    role: 'WhatsApp Developer',
-    org: 'CBC Hackathon',
+    role: 'Developer',
+    org: 'Meal Quest, CBC Hackathon (Spring 2026)',
     start: '2026-04',
     end: '2026-04',
     summary:
-      'Team of 5, 24 hours: built the WhatsApp channel for an AI health coach that texts venue-aware nutrition nudges written by Claude. Twilio webhook for incoming messages, nudge sender, quick-reply handling, and the live demo trigger.',
+      'Team of 5, 24 hours: built the WhatsApp channel (Twilio webhooks, nudges, quick replies) and helped write Sage, the AI coach that uses Claude Opus to plan meals around your calendar.',
+    projects: ['meal-quest'],
   },
   {
     role: 'Machine Learning Research Intern',

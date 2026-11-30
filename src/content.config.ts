@@ -29,13 +29,16 @@ const projects = defineCollection({
       .string()
       .regex(/^\/videos\/.+\.(mp4|webm)$/, 'Put demo videos in public/videos/')
       .optional(),
-    // Phone screenshots in public/screenshots/, shown in a row with captions.
+    // Screenshots in public/screenshots/ (phone or desktop), shown in a row with captions.
     screenshots: z
       .array(
         z.object({
           src: z
             .string()
             .regex(/^\/screenshots\/.+\.(webp|png|jpg)$/, 'Put screenshots in public/screenshots/'),
+          // The image's pixel size: keeps its shape (phone or desktop) before it loads.
+          width: z.number().int().positive(),
+          height: z.number().int().positive(),
           alt: z.string(),
           caption: z.string(),
         }),
