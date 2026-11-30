@@ -19,7 +19,7 @@ export const experience: Role[] = [
     org: 'Georgia Tech iOS Club',
     start: '2026-01',
     summary:
-      'Since Aug 2026, building the computer vision pipeline for AccessAble, an iOS navigation app for blind and low-vision users.',
+      'Spring 2026: built the animated drinks screen for a team SwiftUI caffeine tracker. Since Aug 2026: building the computer vision pipeline for AccessAble, an iOS navigation app for blind and low-vision users.',
     projects: ['accessable'],
   },
   {
@@ -29,6 +29,14 @@ export const experience: Role[] = [
     summary:
       'Built a browser-based rider lean tracker and a wireless IMU lean sensor for equine-assisted therapy research.',
     projects: ['lean-tracker', 'capsule-lean-sensor'],
+  },
+  {
+    role: 'WhatsApp Developer',
+    org: 'CBC Hackathon',
+    start: '2026-04',
+    end: '2026-04',
+    summary:
+      'Team of 5, 24 hours: built the WhatsApp channel for an AI health coach that texts venue-aware nutrition nudges written by Claude. Twilio webhook for incoming messages, nudge sender, quick-reply handling, and the live demo trigger.',
   },
   {
     role: 'Machine Learning Research Intern',
@@ -53,5 +61,7 @@ const month = (ym: string) =>
   });
 
 export function dateRange({ start, end }: Role) {
+  // A one-month role (like a hackathon) shows a single date, not "Apr 2026 – Apr 2026".
+  if (end === start) return month(start);
   return `${month(start)} – ${end ? month(end) : 'Present'}`;
 }
