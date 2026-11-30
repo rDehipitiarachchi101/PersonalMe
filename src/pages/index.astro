@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import BeachScene from '../components/BeachScene.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ExperienceSection from '../components/ExperienceSection.astro';
+import SkillsSection from '../components/SkillsSection.astro';
 import BackToTop from '../components/BackToTop.astro';
 import { site } from '../data/site';
 import { getSortedProjects } from '../lib/projects';
@@ -29,6 +30,8 @@ const projects = await getSortedProjects();
           ))}
         </div>
       </section>
+
+      <SkillsSection />
     </div>
 
     <footer>
