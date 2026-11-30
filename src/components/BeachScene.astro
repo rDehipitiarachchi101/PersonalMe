@@ -1,7 +1,7 @@
 ---
 // The first screen: a beach built from code layers (sky, distant cliffs, sea,
 // main cliff, sand). Inspired by 70s/80s airbrush space art.
-// The envelope (email) and the pulsing resume (download) lie on the sand.
+// The envelope (email) and the crumpled resume (download) lie on the sand.
 import { site } from '../data/site';
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -78,19 +78,50 @@ const boatShapes = [
   <a class="sky-link mail" href={`mailto:${site.email}`} aria-label={`Email ${site.name}`}>
     <span class="halo" aria-hidden="true"></span>
     <svg viewBox="0 0 64 48" aria-hidden="true">
-      <rect x="3" y="3" width="58" height="42" rx="5" fill="#eef1ff" />
-      <path
-        d="M5 7 L32 28 L59 7"
-        fill="none"
-        stroke="#aebbe8"
-        stroke-width="3.5"
-        stroke-linejoin="round"
-      />
+      <!-- Old kraft paper, drawn in code: noise becomes bumps, and light across
+           the bumps becomes creases, multiplied onto the paper color -->
+      <filter
+        id="mail-paper"
+        x="0"
+        y="0"
+        width="100%"
+        height="100%"
+        color-interpolation-filters="sRGB"
+      >
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.22"
+          numOctaves="2"
+          seed="7"
+          result="bumps"
+        />
+        <feDiffuseLighting in="bumps" surfaceScale="0.8" diffuseConstant="1.1" result="light">
+          <feDistantLight azimuth="225" elevation="64" />
+        </feDiffuseLighting>
+        <feBlend in="SourceGraphic" in2="light" mode="multiply" result="shaded" />
+        <feComposite in="shaded" in2="SourceGraphic" operator="in" />
+      </filter>
+      <g filter="url(#mail-paper)">
+        <rect x="3" y="3" width="58" height="42" rx="4" fill="#eadcb6" />
+        <path
+          d="M5 7 L32 28 L59 7"
+          fill="none"
+          stroke="#b9a37b"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+        <!-- Faded postmark in the corner -->
+        <g fill="none" stroke="#a5493f" stroke-width="1.1" opacity="0.55">
+          <circle cx="50" cy="35" r="5" />
+          <path d="M41 31 q2 -1.5 4 0 t4 0 M41 34 q2 -1.5 4 0 t4 0 M41 37 q2 -1.5 4 0 t4 0" />
+        </g>
+      </g>
     </svg>
+    <span class="mound" aria-hidden="true"></span>
     <span class="label">Email me</span>
   </a>
 
-  <!-- Pulsing resume on the sand: downloads the PDF -->
+  <!-- Crumpled resume on the sand: glows when you point at it, downloads the PDF -->
   <a
     class="sky-link resume"
     href={site.resumePath}
@@ -98,13 +129,28 @@ const boatShapes = [
     aria-label="Download resume (PDF)"
   >
     <svg viewBox="0 0 48 60" aria-hidden="true">
+      <clipPath id="resume-page">
+        <path d="M4 4 H32 L44 16 V56 H4 Z" />
+      </clipPath>
       <path d="M4 4 H32 L44 16 V56 H4 Z" fill="#fff8ec" />
+      <!-- Crumple shading: the texture's greys darken the cream paper (multiply) -->
+      <image
+        class="crumple"
+        href="/textures/crumpled-paper.webp"
+        x="4"
+        y="4"
+        width="40"
+        height="52"
+        preserveAspectRatio="xMidYMid slice"
+        clip-path="url(#resume-page)"
+      />
       <path d="M32 4 V16 H44" fill="#e6d6bd" />
       <rect x="10" y="22" width="26" height="3" rx="1.5" fill="#b9a6c9" />
       <rect x="10" y="30" width="22" height="3" rx="1.5" fill="#b9a6c9" />
       <rect x="10" y="38" width="26" height="3" rx="1.5" fill="#b9a6c9" />
       <rect x="10" y="46" width="16" height="3" rx="1.5" fill="#b9a6c9" />
     </svg>
+    <span class="mound" aria-hidden="true"></span>
     <span class="label">Resume</span>
   </a>
 
@@ -898,22 +944,54 @@ const boatShapes = [
     width: var(--rw);
     left: 13vw;
     top: 80%;
-    animation: pulse 2.4s ease-in-out infinite;
+    /* No glow until the cursor (or keyboard focus) reaches it */
+    filter: drop-shadow(0 0 0 rgb(255 240 210 / 0));
+    transition:
+      filter 0.35s,
+      transform 0.3s;
+  }
+  .resume:hover,
+  .resume:focus-visible {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 16px rgb(255 240 210 / 0.9));
   }
   .resume svg {
     transform: rotate(-12deg);
     filter: drop-shadow(-3px 5px 3px rgb(70 45 30 / 0.45));
   }
-  @keyframes pulse {
-    0%,
-    100% {
-      transform: scale(1);
-      filter: drop-shadow(0 0 5px rgb(255 240 210 / 0.45));
-    }
-    50% {
-      transform: scale(1.06);
-      filter: drop-shadow(0 0 18px rgb(255 240 210 / 0.9));
-    }
+  .crumple {
+    mix-blend-mode: multiply;
+  }
+
+  /* Half-buried: the bottom of each paper is cut off along a wavy, slightly
+     soft line, as if it sank into the sand (its shadow too, since a mask
+     applies after the filter) ... */
+  .mail svg,
+  .resume svg {
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='s'%3E%3CfeGaussianBlur stdDeviation='0.9'/%3E%3C/filter%3E%3Cpath filter='url(%23s)' d='M-5 -5H105V71Q92 77 79 72T53 74T27 69T-5 73Z'/%3E%3C/svg%3E")
+      0 0 / 100% 100% no-repeat;
+  }
+  /* ... and loose grains drift over the buried edge. Only grain layers, no
+     base color, so the beach's own color shows through, day or night. */
+  .mound {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 58%;
+    height: 26%;
+    background:
+      var(--sand-glint) 0 0 / 150px,
+      var(--sand-dark) 0 0 / 180px,
+      var(--sand-mid) 30px 60px / 110px;
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 55%, #000 30%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* At night the beach has no bright glints, so the drift drops them too */
+  :global([data-theme='dark']) .mound {
+    background:
+      var(--sand-dark) 0 0 / 180px,
+      var(--sand-mid) 30px 60px / 110px;
   }
 
   .far-cliffs {
@@ -1074,8 +1152,11 @@ const boatShapes = [
 
   @media (prefers-reduced-motion: reduce) {
     .resume {
-      animation: none;
-      filter: drop-shadow(0 0 16px rgb(255 240 210 / 0.9));
+      transition: none;
+    }
+    .resume:hover,
+    .resume:focus-visible {
+      transform: none;
     }
     .foam,
     .boat button,

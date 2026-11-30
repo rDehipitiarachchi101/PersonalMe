@@ -26,7 +26,7 @@ const previews = screenshots.filter((shot) => shot.card);
 
 <article id={`project-${id}`} class:list={['card', { featured }]}>
   <div class="main">
-    {featured && <p class="badge">★ Featured</p>}
+    {featured && <p class="badge">Featured</p>}
     {status === 'in-progress' && <p class="badge building">In progress</p>}
     <h3>
       <a href={page}>{title}</a>
@@ -53,16 +53,16 @@ const previews = screenshots.filter((shot) => shot.card);
     )}
     <p class="links">
       <a class="more" href={page}>
-        View project →
+        View project
       </a>
       {demoUrl && (
         <a href={demoUrl} target="_blank" rel="noopener">
-          Live demo ↗
+          Live demo
         </a>
       )}
       {codeUrl && (
         <a href={codeUrl} target="_blank" rel="noopener">
-          Code ↗
+          Code
         </a>
       )}
     </p>
