@@ -83,14 +83,13 @@ const inProgress = status === 'in-progress';
         )}
       </header>
 
-      <figure class="demo">
-        {video ? (
+      {/* The demo appears once a project has a video; until then there's nothing to show */}
+      {video && (
+        <figure class="demo">
           <video src={video} controls muted playsinline preload="metadata" />
-        ) : (
-          <div class="placeholder">Demo video coming soon</div>
-        )}
-        <figcaption>Demo</figcaption>
-      </figure>
+          <figcaption>Demo</figcaption>
+        </figure>
+      )}
 
       <div class="prose">
         <Content />
@@ -224,21 +223,12 @@ const inProgress = status === 'in-progress';
   .demo {
     margin: 2rem 0 0;
   }
-  .demo video,
-  .placeholder {
+  .demo video {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
     border-radius: 14px;
     background: #2a1b2c;
-  }
-  .placeholder {
-    display: grid;
-    place-items: center;
-    color: #f3e6d2;
-    background: linear-gradient(160deg, #4e3238, #2a1b2c);
-    font-weight: 600;
-    letter-spacing: 0.04em;
   }
   .demo figcaption {
     margin-top: 0.4rem;
