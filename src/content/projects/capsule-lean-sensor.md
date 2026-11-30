@@ -26,6 +26,7 @@ stats:
   - value: ~2 s
     label: gyro calibration at power-on
 # video: /videos/capsule-lean-sensor.mp4
+codeUrl: https://github.com/rDehipitiarachchi101/Beats-M5stack-tracking
 ---
 
 ## The problem

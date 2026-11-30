@@ -26,7 +26,7 @@ stats:
     label: internet needed to run
 # video: /videos/lean-tracker.mp4   (add once the lab OKs a recording)
 # demoUrl: add once the demo is hosted
-# codeUrl: add if the lab agrees to share the repo
+codeUrl: https://github.com/rDehipitiarachchi101/Beats-MediaPipe
 ---
 
 ## The problem
