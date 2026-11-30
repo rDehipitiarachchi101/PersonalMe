@@ -27,6 +27,11 @@ import ThemeToggle from './ThemeToggle.astro';
           </>
         ))}
       </p>
+      <!-- Jump straight to the parts recruiters want -->
+      <nav class="jump" aria-label="Sections">
+        <a href="#experience">My experience</a>
+        <a href="#projects">My projects</a>
+      </nav>
     </div>
   </div>
 
@@ -258,8 +263,8 @@ import ThemeToggle from './ThemeToggle.astro';
 
   <div class="sand" aria-hidden="true"></div>
 
-  <a class="dig" href="#projects">
-    Dig into my projects <span aria-hidden="true">↓</span>
+  <a class="dig" href="#experience">
+    Dig into my experience and projects <span aria-hidden="true">↓</span>
   </a>
 </header>
 
@@ -594,7 +599,8 @@ import ThemeToggle from './ThemeToggle.astro';
     opacity: 0.35;
     mix-blend-mode: soft-light;
     pointer-events: none;
-    z-index: 5;
+    /* Behind the cliff and the portrait, so the grain never shows through them */
+    z-index: 1;
   }
 
   .intro {
@@ -658,6 +664,33 @@ import ThemeToggle from './ThemeToggle.astro';
     margin: 0.6rem 0 0;
     font-size: clamp(1rem, 2.2vw, 1.5rem);
     color: #e6e2ff;
+  }
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+  }
+  .jump a {
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: rgb(255 248 236 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(255 248 236 / 0.45);
+    color: #fff;
+    font-size: clamp(0.85rem, 1.3vw, 1rem);
+    font-weight: 600;
+    text-decoration: none;
+    text-shadow: none;
+    backdrop-filter: blur(4px);
+    transition: background 0.2s;
+  }
+  .jump a:hover,
+  .jump a:focus-visible {
+    background: rgb(255 248 236 / 0.3);
+  }
+  .jump a:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
   }
   .sep {
     opacity: 0.7;

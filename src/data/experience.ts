@@ -1,0 +1,57 @@
+// Work and research roles, shown in the Experience section above Projects.
+// Adding a role is one entry here. `projects` lists ids of files in
+// src/content/projects/; a typo there fails the build instead of making a dead link.
+
+export interface Role {
+  role: string;
+  org: string;
+  /** Year and month the role started, e.g. '2026-08'. */
+  start: string;
+  /** Year and month it ended; leave out while the role is current. */
+  end?: string;
+  summary: string;
+  projects?: string[];
+}
+
+export const experience: Role[] = [
+  {
+    role: 'iOS Developer',
+    org: 'Georgia Tech iOS Club',
+    start: '2026-01',
+    summary:
+      'Since Aug 2026, building the computer vision pipeline for AccessAble, an iOS navigation app for blind and low-vision users.',
+    projects: ['accessable'],
+  },
+  {
+    role: 'Undergraduate Researcher',
+    org: 'GT Animal Lab, BEATS',
+    start: '2026-08',
+    summary:
+      'Built a browser-based rider lean tracker and a wireless IMU lean sensor for equine-assisted therapy research.',
+    projects: ['lean-tracker', 'capsule-lean-sensor'],
+  },
+  {
+    role: 'Machine Learning Research Intern',
+    org: 'Georgia State University, Optoelectronics Lab',
+    start: '2024-05',
+    end: '2024-10',
+    summary:
+      "Parallelized an ML program on GSU's Galileo HPC cluster (about 30% faster) and built a Random Forest that identified 20+ biomarkers for early detection of ulcerative colitis.",
+  },
+];
+
+// Current roles first, then the most recent start.
+export const sortedExperience = [...experience].sort(
+  (a, b) => Number(Boolean(a.end)) - Number(Boolean(b.end)) || b.start.localeCompare(a.start),
+);
+
+const month = (ym: string) =>
+  new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+export function dateRange({ start, end }: Role) {
+  return `${month(start)} – ${end ? month(end) : 'Present'}`;
+}

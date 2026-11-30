@@ -1,0 +1,103 @@
+---
+// Experience rows: Role · Org, dates, one line, and links to related projects.
+import { getCollection } from 'astro:content';
+import { sortedExperience, dateRange } from '../data/experience';
+
+const projects = await getCollection('projects');
+const titleOf = new Map(projects.map((p) => [p.id, p.data.title]));
+
+// Fail the build on a link to a project that doesn't exist.
+for (const role of sortedExperience) {
+  for (const id of role.projects ?? []) {
+    if (!titleOf.has(id)) {
+      throw new Error(`Experience "${role.role}" links to unknown project "${id}"`);
+    }
+  }
+}
+---
+
+<section id="experience" class="experience" aria-labelledby="experience-title">
+  <h2 id="experience-title">Experience</h2>
+  <ol class="rows">
+    {sortedExperience.map((role) => (
+      <li class="row">
+        <div class="head">
+          <h3>
+            {role.role} <span class="org">· {role.org}</span>
+          </h3>
+          <span class="dates">{dateRange(role)}</span>
+        </div>
+        <p class="summary">{role.summary}</p>
+        {role.projects && (
+          <p class="links">
+            {role.projects.map((id) => (
+              <a href={`/projects/${id}/`}>{titleOf.get(id)} →</a>
+            ))}
+          </p>
+        )}
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .experience {
+    scroll-margin-top: 1.5rem;
+  }
+  h2 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: 18px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      0 18px 40px rgb(40 20 20 / 0.25);
+    overflow: hidden;
+  }
+  .row {
+    padding: clamp(1rem, 2.5vw, 1.5rem) clamp(1.25rem, 3vw, 2rem);
+  }
+  .row + .row {
+    border-top: 1px solid var(--rule);
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+  }
+  h3 {
+    margin: 0;
+    font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+  }
+  .org {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .dates {
+    font-size: 0.95rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .summary {
+    margin: 0.4rem 0 0;
+    line-height: 1.55;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+  }
+  .links a {
+    color: var(--accent);
+  }
+</style>
