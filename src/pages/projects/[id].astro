@@ -1,0 +1,305 @@
+---
+// One page per project, generated at build time from src/content/projects/*.md.
+// The frontmatter fills the header; the Markdown body is the write-up.
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+import { getSortedProjects } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getSortedProjects();
+  return projects.map((project, i) => ({
+    params: { id: project.id },
+    // The list wraps around, so the last project points back to the first.
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
+}
+
+const { project, next } = Astro.props;
+const { title, summary, role, team, when, status, context, video, stats, tools, demoUrl, codeUrl } =
+  project.data;
+const { Content } = await render(project);
+const inProgress = status === 'in-progress';
+---
+
+<Base title={`${title} | ${site.name}`} description={summary}>
+  <main class="underground">
+    <article class="page">
+      <a class="back" href={`/#project-${project.id}`}>
+        ← Back to projects
+      </a>
+
+      <header>
+        {inProgress && <p class="badge">In progress</p>}
+        <h1>{title}</h1>
+        {context && <p class="context">{context}</p>}
+        <p class="summary">{summary}</p>
+
+        <dl class="meta">
+          <div>
+            <dt>Role</dt>
+            <dd>{role}</dd>
+          </div>
+          <div>
+            <dt>Team</dt>
+            <dd>{team}</dd>
+          </div>
+          <div>
+            <dt>When</dt>
+            <dd>{when}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{inProgress ? 'In progress' : 'Complete'}</dd>
+          </div>
+        </dl>
+
+        {(demoUrl || codeUrl) && (
+          <p class="links">
+            {demoUrl && (
+              <a href={demoUrl} target="_blank" rel="noopener">
+                Live demo ↗
+              </a>
+            )}
+            {codeUrl && (
+              <a href={codeUrl} target="_blank" rel="noopener">
+                Code ↗
+              </a>
+            )}
+          </p>
+        )}
+
+        {stats.length > 0 && (
+          <ul class="stats">
+            {stats.map((stat) => (
+              <li>
+                <strong>{stat.value}</strong>
+                <span>{stat.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </header>
+
+      <figure class="demo">
+        {video ? (
+          <video src={video} controls muted playsinline preload="metadata" />
+        ) : (
+          <div class="placeholder">Demo video coming soon</div>
+        )}
+        <figcaption>Demo</figcaption>
+      </figure>
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      <aside class="tools" aria-label="Tools used">
+        <h2>Built with</h2>
+        <ul>
+          {tools.map((tool) => (
+            <li>{tool}</li>
+          ))}
+        </ul>
+      </aside>
+
+      <nav class="next">
+        <a href={`/projects/${next.id}/`}>Next project: {next.data.title} →</a>
+      </nav>
+    </article>
+  </main>
+</Base>
+
+<style>
+  .underground {
+    min-height: 100vh;
+    padding: clamp(1.5rem, 5vw, 4rem) 6vw 4rem;
+    background: var(--underground);
+    box-sizing: border-box;
+  }
+  /* A card of "paper" dug up from the sand, so long text stays easy to read */
+  .page {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 4vw, 3rem);
+    border-radius: 20px;
+    background: rgb(255 249 238 / 0.95);
+    color: #2b1d24;
+    box-shadow:
+      inset 0 0 0 1px rgb(120 80 60 / 0.25),
+      0 24px 60px rgb(40 20 20 / 0.35);
+    line-height: 1.65;
+  }
+  a {
+    color: #3247a8;
+  }
+  .back {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+    color: #a8641c;
+    text-decoration: none;
+  }
+  .back:hover,
+  .back:focus-visible {
+    text-decoration: underline;
+  }
+  .badge {
+    margin: 0 0 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3f6a5a;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    line-height: 1.1;
+  }
+  .context {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+    color: #8a5a3c;
+  }
+  .summary {
+    margin: 0.75rem 0 0;
+    font-size: 1.15rem;
+    color: #4a3438;
+  }
+
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem 1.5rem;
+    margin: 1.75rem 0 0;
+    padding: 1rem 0;
+    border-block: 1px solid rgb(120 80 60 / 0.2);
+  }
+  .meta dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7a5a5a;
+  }
+  .meta dd {
+    margin: 0.15rem 0 0;
+  }
+  .links {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin: 1rem 0 0;
+    font-weight: 600;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.75rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stats li {
+    padding: 0.9rem 1rem;
+    border-radius: 12px;
+    background: #efe2cb;
+  }
+  .stats strong {
+    display: block;
+    font-family: 'Futura', 'Avenir Next', system-ui, sans-serif;
+    font-size: 1.8rem;
+    line-height: 1.1;
+    color: #a8641c;
+  }
+  .stats span {
+    font-size: 0.9rem;
+    color: #5a3c34;
+  }
+
+  .demo {
+    margin: 2rem 0 0;
+  }
+  .demo video,
+  .placeholder {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    background: #2a1b2c;
+  }
+  .placeholder {
+    display: grid;
+    place-items: center;
+    color: #f3e6d2;
+    background: linear-gradient(160deg, #4e3238, #2a1b2c);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .demo figcaption {
+    margin-top: 0.4rem;
+    font-size: 0.85rem;
+    color: #7a5a5a;
+  }
+
+  /* The Markdown write-up */
+  .prose :global(h2) {
+    margin: 2.25rem 0 0.5rem;
+    font-size: 1.45rem;
+  }
+  .prose :global(p),
+  .prose :global(ul) {
+    margin: 0.6rem 0 0;
+  }
+  .prose :global(li) {
+    margin-top: 0.3rem;
+  }
+  .prose :global(code) {
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+    background: #efe2cb;
+    font-size: 0.9em;
+  }
+  /* Placeholders the owner still needs to fill in stand out until they're replaced */
+  .prose :global(.todo) {
+    padding: 0.75rem 1rem;
+    border: 2px dashed #c0392b;
+    border-radius: 10px;
+    color: #c0392b;
+  }
+
+  .tools {
+    margin-top: 2.5rem;
+  }
+  .tools h2 {
+    margin: 0 0 0.6rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7a5a5a;
+  }
+  .tools ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tools li {
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: #efe2cb;
+    font-size: 0.85rem;
+  }
+
+  .next {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgb(120 80 60 / 0.2);
+    text-align: right;
+    font-weight: 600;
+  }
+</style>

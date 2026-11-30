@@ -3,6 +3,8 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 // Each project is one Markdown file in src/content/projects/.
+// The frontmatter (between the --- lines) is the card and the page header;
+// the Markdown body below it is the write-up on the project's own page.
 // Astro checks every file's frontmatter against this schema at build time,
 // so a missing title or a misspelled field fails loudly instead of silently.
 const projects = defineCollection({
@@ -14,6 +16,24 @@ const projects = defineCollection({
     tools: z.array(z.string()).min(1),
     // Featured ("star") projects are shown first.
     featured: z.boolean().default(false),
+    // Finished projects are listed before in-progress ones.
+    status: z.enum(['done', 'in-progress']).default('done'),
+    // Shown in the page header: what I did, who with, and when.
+    role: z.string(),
+    team: z.string(),
+    when: z.string(),
+    // Optional line linking a project to a larger effort, e.g. a lab study.
+    context: z.string().optional(),
+    // A file in public/videos/, e.g. "/videos/lean-tracker.mp4".
+    video: z
+      .string()
+      .regex(/^\/videos\/.+\.(mp4|webm)$/, 'Put demo videos in public/videos/')
+      .optional(),
+    // Big-number callouts at the top of the page.
+    stats: z
+      .array(z.object({ value: z.string(), label: z.string() }))
+      .max(4)
+      .default([]),
     demoUrl: z.url().optional(),
     codeUrl: z.url().optional(),
   }),
