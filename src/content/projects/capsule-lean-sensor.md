@@ -58,4 +58,27 @@ plugged into a laptop.
 
 ## What I learned
 
-<p class="todo">TODO(Rison): write this in your own words. For example, how you tuned the filter gain, or what drift looked like before calibration.</p>
+**Every sensor is wrong in its own way, and the job is to combine them.** On its
+own, the gyroscope drifted slowly and the accelerometer jumped with every bump.
+Sensor fusion came down to two decisions:
+
+- **How much to trust each sensor.** The Madgwick filter's gain sets the balance.
+  I tuned it down to 0.03, so the gyroscope gives smooth readings and the
+  accelerometer slowly corrects the drift.
+- **When not to trust a sensor at all.** On a moving horse, the accelerometer
+  measures the horse's motion, not just gravity. Ignoring it whenever the total
+  acceleration was more than 0.15 g from 1 g stopped those jolts from showing up
+  as fake leans.
+
+I also learned to design for the field, not the desk. A barn has no router and no
+outlet next to the rider, so the Capsule runs on its battery and hosts its own
+Wi-Fi network.
+
+## What I'd do differently
+
+- **Log to a file, not just a live plot.** Teleplot is great for watching data,
+  but the study needs recordings. Next, I'd timestamp and save every reading so
+  sessions can be analyzed and compared with the camera-based Lean Tracker.
+- **Measure against a known angle.** I'd check the readings against fixed tilts
+  (for example, a board propped at 10°) and report the error, instead of judging
+  accuracy by eye.

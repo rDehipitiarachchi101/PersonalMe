@@ -57,6 +57,28 @@ database in Docker using Testcontainers.
 - **(Planned)** The tree and forest views, the library, and insights such as streaks
   and genre mix.
 
-## What I learned
+## What I learned so far
 
-<p class="todo">TODO(Rison): write this in your own words.</p>
+**Getting the data model right first made everything after it simpler.** Before
+writing code, I designed the tables: a shared book catalog, a per-user entry for
+each book, and the reading sessions. Three decisions came out of that:
+
+- **Store facts, compute pictures.** The database stores only what happened:
+  sessions, pages and reflections. Leaves, trees, streaks and progress are
+  calculated from those, so the picture can never disagree with the data.
+- **Let the database enforce the rules.** "Only one book being read at a time" is
+  a partial unique index, not just a check in the code. A bug in the API can't
+  break the rule.
+- **Test against the real thing.** The API tests run against a real PostgreSQL
+  database in Docker (Testcontainers) instead of a mock, so they catch the SQL and
+  constraint errors that would happen in production.
+
+This is also the first server I've built myself. Writing the REST API, versioning the
+schema with migrations and running the database locally in Docker showed me how
+the frontend, backend and database fit together.
+
+## What I'd do differently
+
+- **Decide on deployment early.** My Lean Tracker taught me that where an app runs
+  shapes its design. Leaf & Lore doesn't have a hosting plan yet, and I'd settle
+  that before adding accounts, because authentication depends on it.

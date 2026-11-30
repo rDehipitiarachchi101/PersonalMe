@@ -60,4 +60,25 @@ of a few degrees by eye, so the team needs a way to collect lean data.
 
 ## What I learned
 
-<p class="todo">TODO(Rison): write this in your own words. What surprised you, what was hard, what you'd do differently.</p>
+**Where the app runs decides much of the design.** The hardest part was getting
+MediaPipe to run somewhere other than my laptop. Two constraints shaped the solution:
+
+- **Browsers only allow camera access over HTTPS or on `localhost`.** A phone on the
+  lab's Wi-Fi couldn't use the camera, so I served the app over USB with `adb` port
+  forwarding. The phone treats it as `localhost`, and the camera works without
+  setting up certificates.
+- **The barn has no reliable internet.** I bundled MediaPipe's library, its WASM
+  engine and the pose model with the app (about 24 MB) and checked the network log
+  to confirm every request stayed local.
+
+For a research tool, "it works on my machine" is only the start. It has to work
+where the data is collected.
+
+## What I'd do differently
+
+- **Make the phone work on its own.** The app needs a laptop beside the phone to
+  serve it. I chose this so the team could start collecting data sooner. Next, I'd
+  host it over HTTPS and cache it with a service worker, so the phone works alone.
+- **Plan for deployment from day one.** I built the tracker on my laptop first and
+  only then solved running it on the phone. Testing on the target device earlier
+  would have surfaced the camera and offline problems sooner.
