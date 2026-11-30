@@ -38,6 +38,14 @@ const projects = await getSortedProjects();
       <p>
         Get in touch: <a href={`mailto:${site.email}`}>{site.email}</a>
         <span aria-hidden="true"> · </span>
+        <a href={site.linkedin} target="_blank" rel="noopener">
+          LinkedIn ↗
+        </a>
+        <span aria-hidden="true"> · </span>
+        <a href={site.github} target="_blank" rel="noopener">
+          GitHub ↗
+        </a>
+        <span aria-hidden="true"> · </span>
         <a href={site.resumePath} download={site.resumeFileName}>
           Download resume
         </a>
