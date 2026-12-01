@@ -16,7 +16,6 @@ tools:
   - MediaPipe Pose
   - MediaRecorder API
   - Android / adb
-featured: true
 stats:
   - value: '33'
     label: body landmarks tracked per frame

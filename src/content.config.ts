@@ -14,8 +14,6 @@ const projects = defineCollection({
     date: z.coerce.date(),
     summary: z.string(),
     tools: z.array(z.string()).min(1),
-    // Featured ("star") projects are shown first.
-    featured: z.boolean().default(false),
     // Finished projects are listed before in-progress ones.
     status: z.enum(['done', 'in-progress']).default('done'),
     // Shown in the page header: what I did, who with, and when.

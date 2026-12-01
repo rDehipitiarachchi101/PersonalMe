@@ -23,7 +23,7 @@ const projects = await getSortedProjects();
 
       <section id="projects" class="projects" aria-labelledby="projects-title">
         <h2 id="projects-title">Projects</h2>
-        <p class="lede">Dug up from beneath the sand. Featured work first.</p>
+        <p class="lede">Dug up from beneath the sand, newest first.</p>
         <div class="list">
           {projects.map((project) => (
             <ProjectCard project={project} />
