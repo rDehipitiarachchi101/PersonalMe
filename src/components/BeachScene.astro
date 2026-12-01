@@ -36,6 +36,19 @@ const boatShapes = [
           </>
         ))}
       </p>
+      <p class="school">
+        {site.school.map((part, i) => (
+          <>
+            {i > 0 && (
+              <span class="sep" aria-hidden="true">
+                {' '}
+                ·{' '}
+              </span>
+            )}
+            <span class="part">{part}</span>
+          </>
+        ))}
+      </p>
       <!-- Jump straight to the parts recruiters want -->
       <div class="actions">
         <nav class="jump" aria-label="Sections">
@@ -801,6 +814,26 @@ const boatShapes = [
     margin: 0.6rem 0 0;
     font-size: clamp(1rem, 2.2vw, 1.5rem);
     color: #e6e2ff;
+  }
+  /* Quieter than the titles: context, not a headline */
+  .school {
+    margin: 0.35rem 0 0;
+    font-size: clamp(0.85rem, 1.4vw, 1.05rem);
+    color: rgb(230 226 255 / 0.8);
+  }
+  /* Each part stays whole; on narrower screens they stack as two lines with no dot */
+  .school .part {
+    white-space: nowrap;
+  }
+  @media (max-width: 900px) {
+    .school .sep {
+      display: none;
+    }
+    .school .part {
+      display: block;
+      /* Very narrow phones may still need to wrap the longer part */
+      white-space: normal;
+    }
   }
   .jump {
     display: flex;

@@ -1,5 +1,5 @@
-// One skills list for the whole site, merged from the resume's Skills section and
-// the tools the projects actually use. Adding a skill is one line.
+// One skills list for the whole site: the tools I use most, not every tool I've
+// touched. One-off tools stay on the project pages. Adding a skill is one line.
 
 export interface SkillGroup {
   name: string;
@@ -9,63 +9,31 @@ export interface SkillGroup {
 export const skills: SkillGroup[] = [
   {
     name: 'Languages',
-    skills: [
-      'Python',
-      'Java',
-      'C++',
-      'C',
-      'JavaScript',
-      'TypeScript',
-      'Swift',
-      'SQL',
-      'HTML / CSS',
-    ],
+    skills: ['Python', 'Java', 'C++', 'JavaScript', 'TypeScript', 'Swift', 'SQL'],
   },
   {
     name: 'Front end & mobile',
-    skills: ['React', 'Next.js', 'SwiftUI', 'Astro', 'Tailwind CSS', 'HTML Canvas'],
+    skills: ['React', 'Next.js', 'SwiftUI', 'Tailwind CSS'],
   },
   {
     name: 'Back end & data',
-    skills: [
-      'Node.js',
-      'Spring Boot',
-      'REST APIs',
-      'PostgreSQL',
-      'MySQL',
-      'Supabase',
-      'Firebase',
-      'Flyway',
-    ],
+    skills: ['Node.js', 'Spring Boot', 'REST APIs', 'PostgreSQL', 'MySQL', 'Supabase'],
   },
   {
-    name: 'AI & computer vision',
+    name: 'AI, vision & embedded',
     skills: [
       'ARKit',
-      'Vision',
       'MediaPipe',
       'Claude API',
-      'Machine learning',
       'pandas',
       'NumPy',
-      'CuPy',
+      'ESP32-S3 (C++)',
+      'IMU sensor fusion',
     ],
   },
   {
-    name: 'Embedded',
-    skills: ['C++ on ESP32-S3', 'Arduino', 'PlatformIO', 'IMU sensor fusion'],
-  },
-  {
-    name: 'Tools & practices',
-    skills: [
-      'Git',
-      'GitHub Actions',
-      'Docker',
-      'Testcontainers',
-      'Claude Code',
-      'Automated testing',
-      'Agile',
-    ],
+    name: 'Tools',
+    skills: ['Git', 'GitHub Actions', 'Docker', 'Automated testing'],
   },
   {
     name: 'Certification',

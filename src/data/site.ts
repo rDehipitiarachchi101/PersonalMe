@@ -2,6 +2,9 @@
 export const site = {
   name: 'Rison Dehipitiarachchi',
   titles: ['Software Engineer', 'AI Engineer'],
+  // One line under the titles so recruiters can place you before scrolling.
+  // Threads are Georgia Tech's CS specializations; update if they change.
+  school: ['CS @ Georgia Tech (Systems & Architecture, Devices)', 'Graduating May 2028'],
   // Main contact: the beach envelope and the footer's Get in touch link.
   email: 'donandrew.dehipitiarachchi@gmail.com',
   // Backup for Georgia Tech contacts, shown as a quieter line in the footer.
