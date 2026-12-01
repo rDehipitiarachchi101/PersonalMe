@@ -28,11 +28,20 @@ const previews = screenshots.filter((shot) => shot.card);
 <article id={`project-${id}`} class:list={['card', { featured }]}>
   <div class="main">
     {featured && <p class="badge">Featured</p>}
-    {status === 'in-progress' && <p class="badge building">In progress</p>}
     <h3>
       <a href={page}>{title}</a>
     </h3>
-    <time datetime={date.toISOString().slice(0, 10)}>{when}</time>
+    <!-- The status sits after the title, so in reading order (screen readers,
+         text scrapers) it can't be mistaken for the previous card's -->
+    <p class="when">
+      <time datetime={date.toISOString().slice(0, 10)}>{when}</time>
+      {status === 'in-progress' && (
+        <>
+          <span aria-hidden="true"> · </span>
+          <span class="building">In progress</span>
+        </>
+      )}
+    </p>
     {(context || press) && (
       <p class="context">
         {context}
@@ -115,9 +124,6 @@ const previews = screenshots.filter((shot) => shot.card);
     text-transform: uppercase;
     color: var(--accent);
   }
-  .badge.building {
-    color: var(--building);
-  }
   h3 {
     margin: 0;
     font-size: clamp(1.4rem, 3vw, 1.9rem);
@@ -140,11 +146,14 @@ const previews = screenshots.filter((shot) => shot.card);
   .press {
     color: var(--accent);
   }
-  time {
-    display: block;
-    margin-top: 0.2rem;
+  .when {
+    margin: 0.2rem 0 0;
     color: var(--muted);
     font-size: 0.95rem;
+  }
+  .building {
+    font-weight: 700;
+    color: var(--building);
   }
   .summary {
     margin: 0.9rem 0 0;
