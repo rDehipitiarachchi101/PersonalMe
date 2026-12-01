@@ -1,6 +1,6 @@
 ---
 title: Leaf & Lore
-date: 2026-10-13
+date: 2026-09-01
 summary: >-
   A reading tracker where the habit is the picture: every reading session grows a
   leaf, each book becomes a cluster of leaves, each month a tree, and your reading
@@ -9,7 +9,7 @@ summary: >-
 status: in-progress
 role: Solo developer, full stack
 team: Solo
-when: Fall 2026
+when: Sep 2026 – present
 tools:
   - Java 21
   - Spring Boot
