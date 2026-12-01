@@ -33,7 +33,7 @@ export const skills: SkillGroup[] = [
   },
   {
     name: 'Tools',
-    skills: ['Git', 'GitHub Actions', 'Docker', 'Automated testing'],
+    skills: ['Git', 'GitHub Actions', 'CI/CD', 'Docker', 'Automated testing'],
   },
   {
     name: 'Certification',

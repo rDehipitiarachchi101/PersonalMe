@@ -11,6 +11,7 @@ status: in-progress
 role: Computer vision developer
 team: GT iOS Club, 25–28 people (computer vision subteam of 7–9)
 when: Aug 2026 – present
+codeUrl: https://github.com/gtiosclub/accessable
 tools:
   - Swift
   - SwiftUI
@@ -112,8 +113,9 @@ I also used it for debugging.
 
 ## Where it stands
 
-The features above are built, and the team has tested the app with blind and
-low-vision users. The team demo is later this week, and a recording will go here.
+The features above are built. We tested them by simulating the experience
+ourselves, not yet with blind or low-vision users. The team demo is later this
+week, and a recording will go here.
 
 ## What I learned
 
@@ -140,3 +142,8 @@ other's pull requests kept those agreements from drifting.
   such as mock point clouds and height profiles. Next, I'd record real walks with
   measured distances and report how accurate the distances and warnings are, not
   just that they work.
+- **Test with blind and low-vision users early.** We tested by simulating the
+  experience ourselves, which can't tell us whether a warning comes too late, is
+  worded confusingly, or is just noise. I'd bring in blind and low-vision testers
+  early in development, so they shape which features we build and how the app
+  talks, not only check the result at the end.
