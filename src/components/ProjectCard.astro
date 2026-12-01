@@ -17,6 +17,7 @@ const {
   context,
   demoUrl,
   codeUrl,
+  press,
   screenshots,
 } = Astro.props.project.data;
 const page = `/projects/${id}/`;
@@ -32,7 +33,17 @@ const previews = screenshots.filter((shot) => shot.card);
       <a href={page}>{title}</a>
     </h3>
     <time datetime={date.toISOString().slice(0, 10)}>{when}</time>
-    {context && <p class="context">{context}</p>}
+    {(context || press) && (
+      <p class="context">
+        {context}
+        {context && press && <span aria-hidden="true"> · </span>}
+        {press && (
+          <a class="press" href={press.url} target="_blank" rel="noopener">
+            Featured on {press.label}
+          </a>
+        )}
+      </p>
+    )}
     <p class="summary">{summary}</p>
     {previews.length > 0 && (
       /* A shortcut to the page: hidden from screen readers and Tab, since
@@ -125,6 +136,9 @@ const previews = screenshots.filter((shot) => shot.card);
     font-size: 0.9rem;
     font-weight: 600;
     color: var(--context);
+  }
+  .press {
+    color: var(--accent);
   }
   time {
     display: block;

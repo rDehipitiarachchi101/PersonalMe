@@ -7,9 +7,12 @@ summary: >-
   "flight at 4pm, dinner meeting at 8pm" into specific advice, and healthy habits
   become quests in a retro pixel-art game.
 context: CBC Hackathon, Spring 2026
+press:
+  label: NBC News
+  url: https://www.youtube.com/watch?v=I3NGtWZTGGg
 role: WhatsApp channel and the Sage AI coach
 team: Team of 5
-when: Apr 2026 (5 hours)
+when: Apr 2026 (3 hours)
 tools:
   - TypeScript
   - Next.js
@@ -19,7 +22,7 @@ tools:
   - Google Places API
   - Supabase
 stats:
-  - value: 5 h
+  - value: 3 h
     label: from idea to working demo
   - value: '5'
     label: people on the team

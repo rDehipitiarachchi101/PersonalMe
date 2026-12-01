@@ -52,6 +52,8 @@ const projects = defineCollection({
       .array(z.object({ value: z.string(), label: z.string() }))
       .max(4)
       .default([]),
+    // News coverage, shown as "Featured on <label>" on the card and a link on the page.
+    press: z.object({ label: z.string(), url: z.url() }).optional(),
     demoUrl: z.url().optional(),
     codeUrl: z.url().optional(),
   }),

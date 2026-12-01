@@ -31,6 +31,7 @@ const {
   tools,
   demoUrl,
   codeUrl,
+  press,
 } = project.data;
 const { Content } = await render(project);
 const inProgress = status === 'in-progress';
@@ -69,7 +70,7 @@ const inProgress = status === 'in-progress';
           </div>
         </dl>
 
-        {(demoUrl || codeUrl) && (
+        {(demoUrl || codeUrl || press) && (
           <p class="links">
             {demoUrl && (
               <a href={demoUrl} target="_blank" rel="noopener">
@@ -79,6 +80,11 @@ const inProgress = status === 'in-progress';
             {codeUrl && (
               <a href={codeUrl} target="_blank" rel="noopener">
                 Code
+              </a>
+            )}
+            {press && (
+              <a href={press.url} target="_blank" rel="noopener">
+                {press.label} segment
               </a>
             )}
           </p>
