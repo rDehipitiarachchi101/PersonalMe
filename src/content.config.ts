@@ -50,6 +50,8 @@ const projects = defineCollection({
       .array(z.object({ value: z.string(), label: z.string() }))
       .max(4)
       .default([]),
+    // An award, shown highlighted after the context line, e.g. "Won Best App".
+    award: z.string().optional(),
     // News coverage, shown as "Featured on <label>" on the card and a link on the page.
     press: z.object({ label: z.string(), url: z.url() }).optional(),
     demoUrl: z.url().optional(),

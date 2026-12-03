@@ -1,16 +1,16 @@
 ---
 title: AccessAble
-date: 2026-11-28
+date: 2026-12-01
 summary: >-
   An iOS app that helps blind and low-vision people walk safely. It uses the camera
   and depth sensors to spot obstacles, curbs and approaching people, and announces
   them by voice and haptics. On the computer vision subteam, I built ten of its
   vision and guidance features.
 context: GT iOS Club, Fall 2026
-status: in-progress
+award: Won Overall Best App
 role: Computer vision developer
 team: GT iOS Club, 25–28 people (computer vision subteam of 7–9)
-when: Aug 2026 – present
+when: Aug – Dec 2026
 codeUrl: https://github.com/gtiosclub/accessable
 tools:
   - Swift
@@ -26,8 +26,8 @@ stats:
     label: features I built
   - value: 7–9
     label: on the computer vision subteam
-  - value: 25+
-    label: people building the app
+  - value: 1st
+    label: Overall Best App, Fall 2026 Demo
 screenshots:
   - src: /screenshots/accessable/priorities.webp
     card: true
@@ -51,7 +51,7 @@ screenshots:
     height: 1304
     alt: AccessAble destination search with place categories and saved locations
     caption: Destination search, built by the wider team.
-# video: /videos/accessable.mp4   (team demo, later this week)
+# video: /videos/accessable.mp4   (add the team demo recording)
 ---
 
 ## The problem
@@ -113,9 +113,10 @@ I also used it for debugging.
 
 ## Where it stands
 
-The features above are built. We tested them by simulating the experience
-ourselves, not yet with blind or low-vision users. The team demo is later this
-week, and a recording will go here.
+We finished AccessAble in December 2026, and it won **Overall Best App** at the
+iOS Club's Fall 2026 Demo, voted on by former Apple engineers and club alumni.
+We tested it by simulating the experience ourselves, not yet with blind or
+low-vision users.
 
 ## What I learned
 

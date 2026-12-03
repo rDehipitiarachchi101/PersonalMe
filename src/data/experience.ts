@@ -19,7 +19,7 @@ export const experience: Role[] = [
     org: 'Georgia Tech iOS Club',
     start: '2026-01',
     summary:
-      'Spring 2026: built the animated drinks screen for a team SwiftUI caffeine tracker. Since Aug 2026: building the computer vision pipeline for AccessAble, an iOS navigation app for blind and low-vision users.',
+      "Spring 2026: built the animated drinks screen for a team SwiftUI caffeine tracker. Fall 2026: built the computer vision pipeline for AccessAble, an iOS navigation app for blind and low-vision users, which won Overall Best App at the club's Fall 2026 Demo.",
     projects: ['accessable'],
   },
   {

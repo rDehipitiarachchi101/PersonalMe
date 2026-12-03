@@ -6,8 +6,20 @@ interface Props {
 }
 
 const { id } = Astro.props.project;
-const { title, date, when, summary, tools, status, context, demoUrl, codeUrl, press, screenshots } =
-  Astro.props.project.data;
+const {
+  title,
+  date,
+  when,
+  summary,
+  tools,
+  status,
+  context,
+  demoUrl,
+  codeUrl,
+  press,
+  award,
+  screenshots,
+} = Astro.props.project.data;
 const page = `/projects/${id}/`;
 // Screenshots marked `card: true` in the project file appear under the summary.
 const previews = screenshots.filter((shot) => shot.card);
@@ -29,10 +41,12 @@ const previews = screenshots.filter((shot) => shot.card);
         </>
       )}
     </p>
-    {(context || press) && (
+    {(context || award || press) && (
       <p class="context">
         {context}
-        {context && press && <span aria-hidden="true"> · </span>}
+        {context && award && <span aria-hidden="true"> · </span>}
+        {award && <strong class="award">{award}</strong>}
+        {(context || award) && press && <span aria-hidden="true"> · </span>}
         {press && (
           <a class="press" href={press.url} target="_blank" rel="noopener">
             Featured on {press.label}
@@ -116,7 +130,8 @@ const previews = screenshots.filter((shot) => shot.card);
     font-weight: 600;
     color: var(--context);
   }
-  .press {
+  .press,
+  .award {
     color: var(--accent);
   }
   .when {
