@@ -25,6 +25,7 @@ const {
   when,
   status,
   context,
+  contextUrl,
   video,
   screenshots,
   stats,
@@ -51,7 +52,13 @@ const inProgress = status === 'in-progress';
         <h1>{title}</h1>
         {(context || award) && (
           <p class="context">
-            {context}
+            {contextUrl ? (
+              <a href={contextUrl} target="_blank" rel="noopener">
+                {context}
+              </a>
+            ) : (
+              context
+            )}
             {context && award && <span aria-hidden="true"> · </span>}
             {award && <strong class="award">{award}</strong>}
           </p>

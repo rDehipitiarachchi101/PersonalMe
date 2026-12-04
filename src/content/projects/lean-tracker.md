@@ -7,6 +7,7 @@ summary: >-
   body landmarks as a CSV, along with a video with the skeleton drawn in, and it
   works fully offline on an Android phone.
 context: Part of BEATS, GT Animal Lab
+contextUrl: https://animallab.cc.gatech.edu/people
 role: Developer # TODO(Rison): your actual title on the BEATS team
 team: BEATS research team, GT Animal Lab
 when: Fall 2026

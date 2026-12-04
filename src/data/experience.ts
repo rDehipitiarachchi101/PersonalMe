@@ -5,6 +5,8 @@
 export interface Role {
   role: string;
   org: string;
+  /** Optional page that confirms the role, e.g. the lab's people page. */
+  orgUrl?: string;
   /** Year and month the role started, e.g. '2026-08'. */
   start: string;
   /** Year and month it ended; leave out while the role is current. */
@@ -25,6 +27,7 @@ export const experience: Role[] = [
   {
     role: 'Undergraduate Researcher',
     org: 'GT Animal Lab, BEATS',
+    orgUrl: 'https://animallab.cc.gatech.edu/people',
     start: '2026-08',
     summary:
       'Built a browser-based rider lean tracker and a wireless IMU lean sensor for equine-assisted therapy research.',

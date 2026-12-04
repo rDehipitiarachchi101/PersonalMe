@@ -22,6 +22,8 @@ const projects = defineCollection({
     when: z.string(),
     // Optional line linking a project to a larger effort, e.g. a lab study.
     context: z.string().optional(),
+    // Optional link for the context line on the project's page, e.g. the lab's site.
+    contextUrl: z.url().optional(),
     // A file in public/videos/, e.g. "/videos/lean-tracker.mp4".
     video: z
       .string()

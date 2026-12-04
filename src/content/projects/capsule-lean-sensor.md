@@ -7,6 +7,7 @@ summary: >-
   times a second and streams roll, pitch and yaw over its own Wi-Fi network to a
   live plot.
 context: Part of BEATS, GT Animal Lab
+contextUrl: https://animallab.cc.gatech.edu/people
 role: Developer # TODO(Rison): your actual title on the BEATS team
 team: BEATS research team, GT Animal Lab
 when: Sep – Nov 2026

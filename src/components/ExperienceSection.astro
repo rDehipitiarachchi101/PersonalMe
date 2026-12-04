@@ -23,7 +23,17 @@ for (const role of sortedExperience) {
       <li class="row">
         <div class="head">
           <h3>
-            {role.role} <span class="org">· {role.org}</span>
+            {role.role}{' '}
+            <span class="org">
+              ·{' '}
+              {role.orgUrl ? (
+                <a href={role.orgUrl} target="_blank" rel="noopener">
+                  {role.org}
+                </a>
+              ) : (
+                role.org
+              )}
+            </span>
           </h3>
           <span class="dates">{dateRange(role)}</span>
         </div>
@@ -80,6 +90,16 @@ for (const role of sortedExperience) {
   .org {
     font-weight: 400;
     color: var(--muted);
+  }
+  /* A link to a page confirming the role: same color as the org, underlined */
+  .org a {
+    color: inherit;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  .org a:hover,
+  .org a:focus-visible {
+    color: var(--accent);
   }
   .dates {
     font-size: 0.95rem;
