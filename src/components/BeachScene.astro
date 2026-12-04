@@ -1,7 +1,7 @@
 ---
 // The first screen: a beach built from code layers (sky, distant cliffs, sea,
 // main cliff, sand). Inspired by 70s/80s airbrush space art.
-// The envelope (email) and the crumpled resume (download) lie on the sand.
+// The envelope (email) and the crumpled resume (opens the PDF) lie on the sand.
 import { site } from '../data/site';
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -134,12 +134,13 @@ const boatShapes = [
     <span class="label">Email me</span>
   </a>
 
-  <!-- Crumpled resume on the sand: glows when you point at it, downloads the PDF -->
+  <!-- Crumpled resume on the sand: glows when you point at it, opens the PDF in a new tab -->
   <a
     class="sky-link resume"
     href={site.resumePath}
-    download={site.resumeFileName}
-    aria-label="Download resume (PDF)"
+    target="_blank"
+    rel="noopener"
+    aria-label="Resume (PDF, opens in a new tab)"
   >
     <svg viewBox="0 0 48 60" aria-hidden="true">
       <clipPath id="resume-page">

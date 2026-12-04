@@ -11,7 +11,7 @@ export const site = {
   gtEmail: 'rdehip@gatech.edu',
   linkedin: 'https://www.linkedin.com/in/rison-dehi/',
   github: 'https://github.com/rDehipitiarachchi101',
-  // The resume lives at public/resume.pdf; visitors download it under this name.
+  // The resume lives at public/resume.pdf; links open it in a new tab to read,
+  // and the browser's PDF viewer still has a download button.
   resumePath: '/resume.pdf',
-  resumeFileName: 'Rison_Dehipitiarachchi_Resume.pdf',
 };
