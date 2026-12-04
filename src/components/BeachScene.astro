@@ -88,7 +88,12 @@ const boatShapes = [
   </div>
 
   <!-- Envelope on the sand: emails the site owner -->
-  <a class="sky-link mail" href={`mailto:${site.email}`} aria-label={`Email ${site.name}`}>
+  <a
+    class="sky-link mail"
+    href={`mailto:${site.email}`}
+    data-email={site.email}
+    aria-label={`Email ${site.name}`}
+  >
     <span class="halo" aria-hidden="true"></span>
     <svg viewBox="0 0 64 48" aria-hidden="true">
       <!-- Old kraft paper, drawn in code: noise becomes bumps, and light across
@@ -132,7 +137,13 @@ const boatShapes = [
     </svg>
     <span class="mound" aria-hidden="true"></span>
     <span class="label">Email me</span>
+    <!-- Shown for a moment after a click, in case the visitor has no email app -->
+    <span class="copied-note" aria-hidden="true">
+      Email copied!
+    </span>
   </a>
+  <!-- Announces "copied" to screen readers -->
+  <p class="mail-status" role="status"></p>
 
   <!-- Crumpled resume on the sand: glows when you point at it, opens the PDF in a new tab -->
   <a
@@ -401,6 +412,29 @@ const boatShapes = [
   boatButton?.addEventListener('click', () => {
     const open = boatButton.getAttribute('aria-expanded') === 'true';
     boatButton.setAttribute('aria-expanded', String(!open));
+  });
+
+  // The envelope is a mailto: link, which opens the visitor's email app. Many
+  // people (especially Gmail-in-the-browser users) have none set up, and then the
+  // click does nothing. So the click also copies the address and says so. The
+  // link itself still works as usual; this only adds to it.
+  const mail = document.querySelector<HTMLAnchorElement>('.sky-link.mail');
+  const status = document.querySelector<HTMLElement>('.mail-status');
+  let hideNote: number | undefined;
+  mail?.addEventListener('click', async () => {
+    const email = mail.dataset.email ?? '';
+    try {
+      await navigator.clipboard.writeText(email);
+    } catch {
+      return; // Copying isn't allowed here; the email link still works.
+    }
+    mail.classList.add('copied');
+    if (status) status.textContent = `Email address copied: ${email}`;
+    clearTimeout(hideNote);
+    hideNote = window.setTimeout(() => {
+      mail.classList.remove('copied');
+      if (status) status.textContent = '';
+    }, 2500);
   });
 </script>
 
@@ -947,6 +981,38 @@ const boatShapes = [
   .sky-link:focus-visible .label {
     opacity: 1;
     transform: none;
+  }
+  /* "Email copied" replaces the "Email me" label for a moment after a click */
+  .copied-note {
+    position: absolute;
+    /* Above the envelope, so it never hides behind the button at the bottom */
+    bottom: 100%;
+    margin-bottom: 0.6rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: rgb(20 20 50 / 0.75);
+    white-space: nowrap;
+    font-size: 0.85rem;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .mail.copied .copied-note {
+    opacity: 1;
+  }
+  .mail.copied .label {
+    opacity: 0;
+  }
+  /* Read by screen readers, not shown */
+  .mail-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* Both lie on the sand: tilted as if dropped there, with a shadow underneath */
