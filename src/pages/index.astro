@@ -53,6 +53,9 @@ const projects = await getSortedProjects();
       <p class="gt">
         Georgia Tech: <a href={`mailto:${site.gtEmail}`}>{site.gtEmail}</a>
       </p>
+      <p class="more">
+        <a href="/about">More about me →</a>
+      </p>
     </footer>
   </main>
 
@@ -108,5 +111,9 @@ const projects = await getSortedProjects();
   }
   .gt a {
     color: inherit;
+  }
+  .more {
+    margin-top: 1.25rem;
+    font-weight: 600;
   }
 </style>

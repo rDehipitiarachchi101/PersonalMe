@@ -1,0 +1,514 @@
+---
+// The non-resume version: a scrapbook of photos, a few facts and a way to say hi.
+// Content lives in src/data/scrapbook.ts.
+import '@fontsource/caveat/600.css';
+import Base from '../layouts/Base.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import Polaroid from '../components/Polaroid.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { site } from '../data/site';
+import { intro, facts, photos } from '../data/scrapbook';
+---
+
+<Base
+  title={`About me | ${site.name}`}
+  description={`More about ${site.name}: what I do away from the keyboard, plus a few photos from studying abroad.`}
+>
+  <ThemeToggle pinned />
+  <main class="underground">
+    <div class="sheet">
+      <a class="back" href="/">
+        ← Back to portfolio
+      </a>
+
+      <header class="top">
+        <h1>About me</h1>
+        <p class="aside">(the non-resume version)</p>
+      </header>
+
+      <section class="intro" aria-label="Introduction">
+        <div class="words">
+          {intro.map((line) => (
+            <p>{line}</p>
+          ))}
+        </div>
+        <div class="index-card">
+          <span class="pin" aria-hidden="true"></span>
+          <h2>Quick facts</h2>
+          <dl>
+            {facts.map((fact) => (
+              <div>
+                <dt>{fact.label}</dt>
+                <dd>
+                  {fact.peek ? (
+                    <>
+                      {/* Hover, focus or tap the text to see its photo */}
+                      <button type="button" class="peek" aria-expanded="false">
+                        {fact.value}
+                      </button>
+                      <span class="peek-photo">
+                        <img
+                          src={fact.peek.src}
+                          alt={fact.peek.alt}
+                          width={fact.peek.width}
+                          height={fact.peek.height}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </span>
+                    </>
+                  ) : (
+                    fact.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section class="photos" aria-labelledby="photos-title">
+        <h2 id="photos-title" class="hand-title">
+          Summer 2026, abroad
+        </h2>
+        <p id="move-hint" class="visually-hidden">
+          Press Enter to open a photo. On larger screens, arrow keys move it around the page.
+        </p>
+        <div class="collage">
+          {photos.map((photo) => (
+            <Polaroid photo={photo} />
+          ))}
+        </div>
+      </section>
+
+      <footer class="say-hi">
+        <h2 class="hand-title">Say hi</h2>
+        <p class="links">
+          <a href={`mailto:${site.email}`}>Email</a>
+          <a href={site.linkedin} target="_blank" rel="noopener">
+            LinkedIn
+          </a>
+          <a href={site.github} target="_blank" rel="noopener">
+            GitHub
+          </a>
+          <a href={site.resumePath} target="_blank" rel="noopener">
+            Resume (PDF)
+          </a>
+        </p>
+      </footer>
+    </div>
+  </main>
+  <Lightbox />
+</Base>
+
+<script>
+  // Quick facts: a tap (or click) pins a fact's photo open; leaving or
+  // tapping again closes it. Hover and keyboard focus are handled in CSS.
+  document.querySelectorAll<HTMLButtonElement>('.peek').forEach((peek) => {
+    const set = (open: boolean) => peek.setAttribute('aria-expanded', String(open));
+    peek.addEventListener('click', () => set(peek.getAttribute('aria-expanded') !== 'true'));
+    peek.closest('dd')!.addEventListener('mouseleave', () => set(false));
+    peek.addEventListener('blur', () => set(false));
+  });
+</script>
+
+<script>
+  // Drag the polaroids around (desktop only; positions reset on reload).
+  // A press that moves less than a few pixels is a click and opens the photo.
+  const canDrag = window.matchMedia('(pointer: fine) and (min-width: 761px)');
+  const collage = document.querySelector<HTMLElement>('.collage')!;
+  const cards = collage.querySelectorAll<HTMLElement>('.polaroid');
+  const THRESHOLD = 6;
+  let topZ = 10;
+
+  const offset = (card: HTMLElement) => ({
+    x: parseFloat(card.style.getPropertyValue('--dx')) || 0,
+    y: parseFloat(card.style.getPropertyValue('--dy')) || 0,
+  });
+
+  // Keep every card inside the collage, so it can't be lost off-screen
+  function place(card: HTMLElement, x: number, y: number) {
+    const area = collage.getBoundingClientRect();
+    const now = offset(card);
+    const rect = card.getBoundingClientRect();
+    const homeLeft = rect.left - now.x;
+    const homeTop = rect.top - now.y;
+    x = Math.min(Math.max(x, area.left - homeLeft), area.right - rect.width - homeLeft);
+    y = Math.min(Math.max(y, area.top - homeTop), area.bottom - rect.height - homeTop);
+    card.style.setProperty('--dx', `${x}px`);
+    card.style.setProperty('--dy', `${y}px`);
+  }
+
+  function raise(card: HTMLElement) {
+    card.style.setProperty('--z', String(++topZ));
+  }
+
+  function syncMode() {
+    collage.classList.toggle('drag-on', canDrag.matches);
+    if (!canDrag.matches) {
+      // Back to the tidy layout when the screen gets small
+      cards.forEach((card) => {
+        card.style.removeProperty('--dx');
+        card.style.removeProperty('--dy');
+      });
+    }
+  }
+  syncMode();
+  canDrag.addEventListener('change', syncMode);
+
+  cards.forEach((card) => {
+    let start: { x: number; y: number; ox: number; oy: number } | null = null;
+    let dragging = false;
+    let swallowClick = false;
+    const button = card.querySelector<HTMLButtonElement>('.open')!;
+    button.setAttribute('aria-describedby', 'move-hint');
+
+    card.addEventListener('pointerdown', (event) => {
+      if (!canDrag.matches || event.button !== 0) return;
+      const o = offset(card);
+      start = { x: event.clientX, y: event.clientY, ox: o.x, oy: o.y };
+      dragging = false;
+    });
+
+    card.addEventListener('pointermove', (event) => {
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) < THRESHOLD) return;
+        dragging = true;
+        // Capture only once it's a real drag, so plain clicks still reach the button
+        card.setPointerCapture(event.pointerId);
+        card.classList.add('dragging');
+        raise(card);
+      }
+      place(card, start.ox + dx, start.oy + dy);
+    });
+
+    const end = () => {
+      if (dragging) swallowClick = true;
+      start = null;
+      dragging = false;
+      card.classList.remove('dragging');
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+
+    // After a drag, the release shouldn't also open the photo
+    card.addEventListener(
+      'click',
+      (event) => {
+        if (!swallowClick) return;
+        swallowClick = false;
+        event.stopPropagation();
+        event.preventDefault();
+      },
+      true,
+    );
+
+    // Keyboard: arrow keys nudge the focused photo (Shift for bigger steps)
+    button.addEventListener('keydown', (event) => {
+      if (!canDrag.matches) return;
+      const step = event.shiftKey ? 48 : 12;
+      const moves: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const move = moves[event.key];
+      if (!move) return;
+      event.preventDefault();
+      const o = offset(card);
+      raise(card);
+      place(card, o.x + move[0], o.y + move[1]);
+    });
+  });
+</script>
+
+<style>
+  .underground {
+    min-height: 100vh;
+    padding: clamp(1.5rem, 5vw, 4rem) 5vw 4rem;
+    background: var(--underground);
+    box-sizing: border-box;
+    /* Tilted cards can poke past the edge on phones; never scroll sideways */
+    overflow-x: clip;
+  }
+  /* A scrapbook page dug up from the sand: the same paper as project pages,
+     with a faint dot grid */
+  .sheet {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 4vw, 3rem);
+    border-radius: 20px;
+    background:
+      radial-gradient(circle, var(--rule) 1.2px, transparent 1.6px) 0 0 / 22px 22px,
+      var(--paper);
+    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      0 24px 60px rgb(40 20 20 / 0.35);
+    line-height: 1.65;
+  }
+  .back {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .back:hover,
+  .back:focus-visible {
+    text-decoration: underline;
+  }
+
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    line-height: 1.1;
+  }
+  .aside,
+  .hand-title {
+    font-family: 'Caveat', 'Bradley Hand', cursive;
+    font-weight: 600;
+  }
+  .aside {
+    margin: 0;
+    font-size: 1.6rem;
+    color: var(--accent);
+    rotate: -2deg;
+  }
+
+  .intro {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+    margin-top: 1.75rem;
+  }
+  .words p {
+    margin: 0 0 0.8rem;
+    font-size: 1.1rem;
+    color: var(--ink-soft);
+  }
+
+  /* A lined index card, pinned to the page */
+  .index-card {
+    position: relative;
+    padding: 1.1rem 1.2rem 1rem 1.2rem;
+    background:
+      linear-gradient(
+        to bottom,
+        transparent 2.6rem,
+        rgb(214 90 90 / 0.55) 2.6rem 2.7rem,
+        transparent 2.7rem
+      ),
+      repeating-linear-gradient(
+          to bottom,
+          transparent 0 1.7rem,
+          rgb(80 130 200 / 0.28) 1.7rem 1.76rem
+        )
+        0 2.7rem / 100% calc(100% - 2.7rem) no-repeat,
+      #fdfbf6;
+    color: #2b1d24;
+    border-radius: 3px;
+    box-shadow:
+      0 1px 2px rgb(40 20 20 / 0.2),
+      0 10px 24px rgb(40 20 20 / 0.18);
+    rotate: 1.5deg;
+  }
+  .pin {
+    position: absolute;
+    top: -0.45rem;
+    left: 50%;
+    width: 0.95rem;
+    height: 0.95rem;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f08a7a, #b8392b 70%);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.35);
+  }
+  .index-card h2 {
+    margin: 0 0 0.55rem;
+    font-family: 'Caveat', 'Bradley Hand', cursive;
+    font-size: 1.7rem;
+    line-height: 1.2;
+  }
+  .index-card dl {
+    margin: 0;
+  }
+  .index-card div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.4rem;
+    min-height: 1.76rem;
+    line-height: 1.76rem;
+  }
+  .index-card dt {
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .index-card dt::after {
+    content: ':';
+  }
+  .index-card dd {
+    margin: 0;
+    font-family: 'Caveat', 'Bradley Hand', cursive;
+    font-size: 1.3rem;
+  }
+  /* Facts with a photo: a dotted underline hints there's something to see */
+  .index-card dd {
+    position: relative;
+  }
+  .peek {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline dotted rgb(168 100 28 / 0.7);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .peek:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  /* The photo: a small polaroid that pops up above the line */
+  .peek-photo {
+    position: absolute;
+    bottom: calc(100% + 0.4rem);
+    left: 0.5rem;
+    z-index: 20;
+    width: 9.5rem;
+    padding: 0.4rem 0.4rem 1.1rem;
+    background: #fdfbf6;
+    border-radius: 3px;
+    box-shadow:
+      0 2px 4px rgb(40 20 20 / 0.25),
+      0 14px 30px rgb(40 20 20 / 0.3);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(8px) rotate(-6deg) scale(0.9);
+    transform-origin: bottom left;
+    transition:
+      opacity 0.18s ease,
+      transform 0.22s ease,
+      visibility 0.22s;
+  }
+  .peek-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .index-card dd:hover .peek-photo,
+  .peek:focus-visible + .peek-photo,
+  .peek[aria-expanded='true'] + .peek-photo {
+    opacity: 1;
+    visibility: visible;
+    transform: rotate(-4deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .peek-photo {
+      transition: none;
+      transform: rotate(-4deg);
+    }
+  }
+  :global([data-theme='dark']) .index-card {
+    filter: brightness(0.92);
+  }
+
+  .photos {
+    position: relative;
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+  }
+  .hand-title {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 2.6rem);
+    line-height: 1.1;
+  }
+
+  /* The collage: three staggered columns, then two, then one */
+  .collage {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3rem clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+    margin-top: 1.5rem;
+    padding: 1.5rem clamp(0rem, 2vw, 1.5rem) 1rem;
+  }
+  .collage :global(.polaroid:nth-child(3n + 2)) {
+    margin-top: 3.5rem;
+  }
+  .collage :global(.polaroid:nth-child(3n + 3)) {
+    margin-top: 1.25rem;
+  }
+  .collage.drag-on :global(.polaroid) {
+    cursor: grab;
+    user-select: none;
+  }
+  .collage.drag-on :global(.polaroid.dragging) {
+    cursor: grabbing;
+  }
+  @media (max-width: 760px) {
+    .intro {
+      grid-template-columns: 1fr;
+    }
+    .collage {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.25rem 1.25rem;
+    }
+    .collage :global(.polaroid:nth-child(n)) {
+      margin-top: 0;
+    }
+    .collage :global(.polaroid:nth-child(even)) {
+      margin-top: 2rem;
+    }
+  }
+  @media (max-width: 460px) {
+    .collage {
+      grid-template-columns: minmax(0, 300px);
+      justify-content: center;
+    }
+    .collage :global(.polaroid:nth-child(even)) {
+      margin-top: 0;
+    }
+  }
+
+  .say-hi {
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    text-align: center;
+  }
+  .say-hi .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem 1.5rem;
+    margin: 0.75rem 0 0;
+    font-weight: 600;
+  }
+  .say-hi a {
+    color: var(--link);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

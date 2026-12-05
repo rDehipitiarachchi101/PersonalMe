@@ -1,0 +1,133 @@
+---
+// The opened photo: a larger image with its date, place and story.
+// Uses the browser's own <dialog>, which traps focus, closes on Esc and
+// returns focus to the polaroid that opened it.
+---
+
+<dialog class="lightbox" aria-labelledby="lightbox-caption">
+  <figure>
+    <img alt="" />
+    <figcaption>
+      <p id="lightbox-caption" class="caption"></p>
+      <p class="meta"></p>
+      <p class="story"></p>
+    </figcaption>
+  </figure>
+  <form method="dialog">
+    <button class="close" aria-label="Close photo">
+      ×
+    </button>
+  </form>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.lightbox')!;
+  const img = dialog.querySelector('img')!;
+  const fill = (selector: string, text = '') => {
+    dialog.querySelector(selector)!.textContent = text;
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.polaroid .open').forEach((button) => {
+    button.addEventListener('click', () => {
+      const d = button.dataset;
+      img.src = d.image ?? '';
+      img.alt = d.alt ?? '';
+      img.width = Number(d.width);
+      img.height = Number(d.height);
+      // Photos without a caption use the place as their title instead
+      fill('.caption', d.caption || d.location);
+      fill('.meta', d.caption ? `${d.date} · ${d.location}` : d.date);
+      fill('.story', d.story);
+      dialog.showModal();
+    });
+  });
+
+  // A click on the dimmed backdrop (outside the card) also closes it
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+</script>
+
+<style>
+  .lightbox {
+    width: min(92vw, 760px);
+    max-height: 92vh;
+    padding: 1rem 1rem 0.5rem;
+    border: 0;
+    border-radius: 4px;
+    background: #fdfbf6;
+    color: #2b1d24;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+    overflow: auto;
+  }
+  .lightbox::backdrop {
+    background: rgb(20 12 18 / 0.72);
+    backdrop-filter: blur(3px);
+  }
+  .lightbox[open] {
+    animation: pop 0.2s ease-out;
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96) rotate(-1deg);
+    }
+  }
+  figure {
+    margin: 0;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    object-fit: contain;
+  }
+  figcaption {
+    padding: 0.75rem 0.25rem 0.5rem;
+  }
+  .caption {
+    margin: 0;
+    font-family: 'Caveat', 'Bradley Hand', cursive;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .meta {
+    margin: 0.2rem 0 0;
+    font-family: 'Caveat', 'Bradley Hand', cursive;
+    font-size: 1.3rem;
+    color: #7a5a5a;
+  }
+  .story {
+    margin: 0.5rem 0 0;
+    line-height: 1.55;
+  }
+  .close {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(253 251 246 / 0.9);
+    color: #2b1d24;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  }
+  .close:focus-visible {
+    outline: 3px solid #a8641c;
+    outline-offset: 2px;
+  }
+  :global([data-theme='dark']) .lightbox {
+    background: #e6e0d4;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox[open] {
+      animation: none;
+    }
+  }
+</style>

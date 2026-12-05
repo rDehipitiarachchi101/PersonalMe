@@ -1,0 +1,190 @@
+---
+// One photo in the scrapbook: a white polaroid frame, a strip of washi tape,
+// a handwritten caption. The button opens the lightbox; the about page's
+// script also lets visitors drag the whole card around on desktop.
+import type { ScrapbookPhoto } from '../data/scrapbook';
+
+interface Props {
+  photo: ScrapbookPhoto;
+}
+const { photo } = Astro.props;
+---
+
+<figure
+  class:list={['polaroid', `tape-${photo.tapeColor}`]}
+  style={`--tilt: ${photo.rotation}deg; --ratio: ${photo.width} / ${photo.height}`}
+  data-id={photo.id}
+>
+  <span class="tape" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="open"
+    aria-label={`Open photo: ${photo.caption ? `${photo.caption}, ` : ''}${photo.location}`}
+    aria-haspopup="dialog"
+    data-image={photo.image}
+    data-width={photo.width}
+    data-height={photo.height}
+    data-alt={photo.alt}
+    data-caption={photo.caption}
+    data-date={photo.date}
+    data-location={photo.location}
+    data-story={photo.story}
+  >
+    <img
+      src={photo.thumb}
+      alt={photo.alt}
+      width={photo.width}
+      height={photo.height}
+      loading="lazy"
+      decoding="async"
+      draggable="false"
+    />
+  </button>
+  {/* No caption: keep the blank polaroid chin anyway */}
+  {photo.caption ? (
+    <figcaption>{photo.caption}</figcaption>
+  ) : (
+    <span class="chin" aria-hidden="true" />
+  )}
+</figure>
+
+<style>
+  .polaroid {
+    /* Set by the drag script; zero until moved */
+    --dx: 0px;
+    --dy: 0px;
+    position: relative;
+    /* The script raises --z each time a card is picked up, so it stays on top */
+    z-index: var(--z, 1);
+    margin: 0;
+    padding: 0.7rem 0.7rem 0;
+    background: #fdfbf6;
+    color: #2b1d24;
+    border-radius: 3px;
+    /* Layered shadow: a tight contact shadow plus a soft lift */
+    box-shadow:
+      0 1px 2px rgb(40 20 20 / 0.25),
+      0 8px 18px rgb(40 20 20 / 0.22),
+      0 22px 40px rgb(40 20 20 / 0.14);
+    transform: translate(var(--dx), var(--dy)) rotate(var(--tilt));
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease;
+    touch-action: manipulation;
+  }
+  /* Hover or focus: straighten, lift and come to the front */
+  .polaroid:hover,
+  .polaroid:focus-within {
+    z-index: 999;
+    transform: translate(var(--dx), calc(var(--dy) - 6px)) rotate(0deg) scale(1.03);
+    box-shadow:
+      0 2px 4px rgb(40 20 20 / 0.22),
+      0 16px 30px rgb(40 20 20 / 0.25),
+      0 34px 60px rgb(40 20 20 / 0.18);
+  }
+  /* While dragging, follow the pointer with no easing */
+  .polaroid.dragging {
+    transition: none;
+    cursor: grabbing;
+  }
+  .open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: #1b2230;
+    cursor: zoom-in;
+  }
+  .open:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--ratio);
+    object-fit: cover;
+    /* The photo itself shouldn't be picked up by the browser's own image drag */
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .chin {
+    display: block;
+    height: 2.9rem;
+  }
+  figcaption {
+    /* Extra bottom space: the classic polaroid chin */
+    padding: 0.55rem 0.2rem 1rem;
+    font-family: 'Caveat', 'Bradley Hand', cursive;
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  /* Washi tape: a translucent strip with torn (zig-zag) ends */
+  .tape {
+    position: absolute;
+    top: -0.85rem;
+    left: 50%;
+    z-index: 1;
+    width: 6.5rem;
+    height: 1.7rem;
+    translate: -50% 0;
+    rotate: calc(var(--tilt) * -1.6);
+    background: var(--tape);
+    opacity: 0.82;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    clip-path: polygon(
+      0 8%,
+      4% 0,
+      8% 10%,
+      12% 0,
+      100% 0,
+      96% 12%,
+      100% 25%,
+      96% 38%,
+      100% 50%,
+      96% 62%,
+      100% 75%,
+      96% 88%,
+      100% 100%,
+      0 100%,
+      4% 88%,
+      0 75%,
+      4% 62%,
+      0 50%,
+      4% 38%,
+      0 25%
+    );
+  }
+  .tape-mint {
+    --tape: #a8d8c0;
+  }
+  .tape-peach {
+    --tape: #f4b993;
+  }
+  .tape-sky {
+    --tape: #a9c8ec;
+  }
+  .tape-lilac {
+    --tape: #c8b4e6;
+  }
+
+  /* At night the white frames would glare: dim them a little */
+  :global([data-theme='dark']) .polaroid {
+    background: #e6e0d4;
+    filter: brightness(0.92);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .polaroid {
+      transition: none;
+    }
+    .polaroid:hover,
+    .polaroid:focus-within {
+      transform: translate(var(--dx), var(--dy)) rotate(0deg);
+    }
+  }
+</style>
