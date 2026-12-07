@@ -68,16 +68,6 @@ export const facts: Fact[] = [
     },
   },
   {
-    label: 'Weakness',
-    value: "any food I haven't tried yet",
-    peek: {
-      src: '/scrapbook/fact-food.webp',
-      width: 360,
-      height: 480,
-      alt: 'A tall glass of hot chocolate piled with whipped cream on a wooden table',
-    },
-  },
-  {
     label: 'Best friend',
     value: 'my cat',
     peek: {
