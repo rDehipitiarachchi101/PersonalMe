@@ -101,7 +101,8 @@ const previews = screenshots.filter((shot) => shot.card);
 <style>
   .card {
     display: grid;
-    grid-template-columns: 1fr minmax(170px, 240px);
+    /* minmax(0, …): wide screenshots shrink to fit instead of stretching the card */
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 240px);
     gap: 1.5rem;
     padding: clamp(1.25rem, 3vw, 2rem);
     border-radius: 18px;
@@ -220,7 +221,7 @@ const previews = screenshots.filter((shot) => shot.card);
 
   @media (max-width: 640px) {
     .card {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

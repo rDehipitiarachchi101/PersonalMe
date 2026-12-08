@@ -20,65 +20,178 @@ tools:
   - TypeScript
   - Vite
   - Docker
+  - GitHub Actions
+  - Claude Code
 stats:
   - value: '4'
     label: database tables, versioned with migrations
-  - value: '3'
+  - value: '11'
     label: REST endpoints so far
+  - value: '25'
+    label: automated backend tests
+screenshots:
+  - src: /screenshots/leaflore/garden-light.webp
+    card: true
+    width: 1500
+    height: 1000
+    alt: Leaf & Lore reading log with the current book, a form for today's session, and a cluster of green leaves growing from twigs
+    caption: 'The reading log, with sample data: each leaf is one reading session, and days under the goal grow smaller, paler leaves.'
+  - src: /screenshots/leaflore/phone.webp
+    card: true
+    width: 600
+    height: 1298
+    alt: Leaf & Lore on a phone, showing the leaf cluster above a list of dated reading reflections
+    caption: On a phone, with the reflections saved from each session.
+  - src: /screenshots/leaflore/garden-dark.webp
+    width: 1500
+    height: 1000
+    alt: The same Leaf & Lore reading log in its dark green theme
+    caption: The dark theme.
+  - src: /screenshots/leaflore/login.webp
+    width: 1500
+    height: 1000
+    alt: Leaf & Lore login page with log in and sign up tabs and a link to a demo garden, over soft leaf shadows
+    caption: Accounts, plus a demo garden that needs no sign-up.
 # video: /videos/leaflore.mp4
 ---
 
-## The idea
+## Overview
 
-Most reading trackers are a list of books and a progress bar. In Leaf & Lore, you
-log a short session with a one-line reflection and a leaf grows. Days where you meet
-your goal grow full, bright leaves. A month you read often grows a full tree, and a
-quiet month thins out but never dies. Logging a reading session should feel like
-tending something.
+Most reading trackers are a list of books and a progress bar. In Leaf & Lore, you log
+a reading session with a short reflection, and a leaf grows. Meet your daily goal and
+the leaf is full and bright. Read less and it's smaller and paler.
 
-## How it works
+| Part     | What it does                                                             |
+| -------- | ------------------------------------------------------------------------ |
+| Frontend | React and TypeScript. Sizes each leaf by pages read vs. that day's goal. |
+| API      | Spring Boot on Java 21. Handles accounts, the current book and sessions. |
+| Database | PostgreSQL, with every schema change versioned in Flyway.                |
+| CI       | GitHub Actions checks the frontend and backend on every pull request.    |
 
-- **Backend:** a Spring Boot REST API in Java 21 over PostgreSQL. The schema is
-  versioned with Flyway migrations. Leaves, trees and streaks are never stored:
-  they're computed from the session records, so they can't get out of sync.
-- **Frontend:** React and TypeScript. Each leaf's size and brightness come from
-  pages read compared with that day's goal. Today's leaf glows, and animations
-  turn off when the system's reduce-motion setting is on.
-- **Rules in the database.** A partial unique index allows only one "currently
-  reading" book per user, so the rule holds even if the app has a bug.
+**Status, December 2026:** logging, the leaf cluster, accounts and the demo work on my
+machine. It isn't online yet, and new accounts can't add a book yet.
 
-## Where it stands
+## Progress log
 
-The first slice works end to end: logging a session saves it through the API and
-draws its leaf in the book's cluster. The API is tested against a real PostgreSQL
-database in Docker using Testcontainers.
+Newest first.
 
-- **Next:** arranging leaves in a spiral cluster, then real accounts and multiple books.
-- **(Planned)** The tree and forest views, the library, and insights such as streaks
-  and genre mix.
+### Dec 6, 2026: Packaging for deployment (in progress)
 
-## What I learned so far
+Docker images for the site and the API, a production setup for one server, a database
+backup script, and a switch that keeps sign-ups closed at launch.
 
-**Getting the data model right first made everything after it simpler.** Before
-writing code, I designed the tables: a shared book catalog, a per-user entry for
-each book, and the reading sessions. Three decisions came out of that:
+### Dec 4, 2026: Privacy tests
 
-- **Store facts, compute pictures.** The database stores only what happened:
-  sessions, pages and reflections. Leaves, trees, streaks and progress are
-  calculated from those, so the picture can never disagree with the data.
-- **Let the database enforce the rules.** "Only one book being read at a time" is
-  a partial unique index, not just a check in the code. A bug in the API can't
-  break the rule.
-- **Test against the real thing.** The API tests run against a real PostgreSQL
-  database in Docker (Testcontainers) instead of a mock, so they catch the SQL and
-  constraint errors that would happen in production.
+Added tests that one reader can't see or change another reader's sessions.
 
-This is also the first server I've built myself. Writing the REST API, versioning the
-schema with migrations and running the database locally in Docker showed me how
-the frontend, backend and database fit together.
+### Dec 3, 2026: The spiral
+
+Leaves now follow the golden-angle spiral seen in sunflower seeds, so they stay evenly
+spaced as the cluster grows. A blue glass cord traces one arm of it.
+
+### Dec 1, 2026: Accounts, a new look and CI
+
+Sign-up, login, logout and a demo that needs no account. Textured leaves on driftwood
+twigs, with light and dark themes. Changes now reach the main branch only through pull
+requests that pass CI.
+
+### Oct 2026: Data model and first working slice
+
+Planned the tables and the API first. Then built one path end to end: log a session,
+save it in PostgreSQL, read it back and draw its leaf.
+
+### Aug 2026: Prototype
+
+A browser-only version to try out the idea. I started over with a server so my reading
+could sync across devices, and to get backend experience.
+
+## Design decisions
+
+### Store facts, compute pictures
+
+- **Decision:** the database stores sessions, pages and reflections. Leaves and
+  progress are calculated from those.
+- **Why:** the picture can't disagree with the data.
+- **Trade-off:** the cluster is recalculated each time the page loads.
+
+### Save the daily goal with each session
+
+- **Decision:** every session keeps a copy of that day's goal, set by the server.
+- **Why:** raising my goal later shouldn't shrink leaves I already grew.
+- **Trade-off:** the same number is stored many times.
+
+### One current book, enforced by the database
+
+- **Decision:** a partial unique index allows one "currently reading" book per reader.
+- **Why:** it discourages book hopping, and a bug in the API can't break the rule.
+- **Trade-off:** people who read several books at once have to pause the others.
+
+### Server-side login sessions instead of tokens
+
+- **Decision:** logins are stored in PostgreSQL, and the browser holds only a cookie.
+- **Why:** access can be cut off right away. A self-contained token usually keeps
+  working until it expires.
+- **Trade-off:** signed-in requests need a database lookup, and cookies need protection
+  against forged requests (CSRF).
+
+### One small server
+
+- **Decision:** run the site, the API and the database in Docker on one AWS server.
+- **Why:** there's less to set up and pay for while the app is small.
+- **Trade-off:** if that server goes down, so does everything. Nightly backups are
+  planned to limit what could be lost.
+
+## Testing and QA
+
+**25 automated backend tests** run on every pull request, against a real PostgreSQL
+database in Docker (Testcontainers) instead of a mock. CI also lints, type-checks and
+builds the frontend.
+
+| Area     | What the tests check                                                                |
+| -------- | ----------------------------------------------------------------------------------- |
+| Sessions | Bad page counts, blank reflections and dates far from today are refused.            |
+| Accounts | Sign-up, login and logout work. Short passwords and duplicate emails are refused.   |
+| Security | Forged requests are blocked, and repeated failed logins are temporarily locked out. |
+| Privacy  | One reader can't see or change another reader's sessions.                           |
+| Launch   | With sign-ups closed, no new account can be created.                                |
+
+### Bugs found and fixed
+
+- **Couldn't log back in after logging out.** Logging out cleared the security token
+  that the next login needed. The early tests used a shortcut and missed it. **Fix:**
+  the app asks for a fresh token, and a new test follows the same steps as a browser.
+- **The login cookie was missing two protections** (HttpOnly and SameSite). **Fix:**
+  both are now set explicitly.
+- **Perfectly horizontal lines disappeared.** The texture filter sized itself to each
+  line's height, which was zero. **Fix:** the filter now uses a fixed area.
+
+### Checked by hand
+
+- Ran the packaged app locally with a temporary web server config: HTTPS redirect,
+  demo login and logging a session.
+- Backed up the database, deleted the data and restored it. The cloud upload step was
+  simulated.
+
+### Not covered yet
+
+- There are no automated tests of how the frontend behaves.
+- Anyone can edit the shared demo, so it needs protection before launch.
+
+## What's next
+
+1. Finish the deployment setup and put it online.
+2. Let readers add their own books and change their goal.
+3. Build the tree and forest views, the library, and reading insights.
+
+## How I work
+
+I decide what the product does, shape the data model and choose between design
+options. I use Claude Code to write much of the code and tests and to explain the
+trade-offs. This is my first project with its own server instead of a hosted backend.
 
 ## What I'd do differently
 
-- **Decide on deployment early.** My Lean Tracker taught me that where an app runs
-  shapes its design. Leaf & Lore doesn't have a hosting plan yet, and I'd settle
-  that before adding accounts, because authentication depends on it.
+**Put it online sooner.** My Lean Tracker taught me that where an app runs shapes its
+design, but I still built accounts before deciding where Leaf & Lore would live. Next
+time I'd deploy the first working slice, then add features to something that's already
+live.

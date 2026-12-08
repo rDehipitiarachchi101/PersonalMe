@@ -340,9 +340,40 @@ const inProgress = status === 'in-progress';
     margin: 2.25rem 0 0.5rem;
     font-size: 1.45rem;
   }
+  .prose :global(h3) {
+    margin: 1.5rem 0 0;
+    font-size: 1.08rem;
+    line-height: 1.4;
+  }
   .prose :global(p),
+  .prose :global(ol),
   .prose :global(ul) {
     margin: 0.6rem 0 0;
+  }
+  .prose :global(h3 + p),
+  .prose :global(h3 + ul) {
+    margin-top: 0.25rem;
+  }
+  .prose :global(table) {
+    width: 100%;
+    margin: 1rem 0 0;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 0.55rem 1rem 0.55rem 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose :global(th) {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .prose :global(td:first-child) {
+    font-weight: 600;
   }
   .prose :global(li) {
     margin-top: 0.3rem;
