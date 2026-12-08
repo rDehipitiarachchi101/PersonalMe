@@ -22,6 +22,7 @@ tools:
   - Docker
   - GitHub Actions
   - Claude Code
+codeUrl: https://github.com/rDehipitiarachchi101/Leaf-Lore
 stats:
   - value: '4'
     label: database tables, versioned with migrations
