@@ -347,6 +347,23 @@ const inProgress = status === 'in-progress';
   .prose :global(li) {
     margin-top: 0.3rem;
   }
+  /* A photo inside the write-up */
+  .prose :global(figure) {
+    margin: 1.5rem 0 0;
+  }
+  .prose :global(figure img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* Same share of the photo at every size; hides the rounded corners in the source image */
+    border-radius: 6% / 10%;
+  }
+  .prose :global(figcaption) {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--muted);
+  }
   .prose :global(code) {
     padding: 0.1em 0.35em;
     border-radius: 5px;
