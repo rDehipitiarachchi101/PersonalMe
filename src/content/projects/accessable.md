@@ -120,7 +120,7 @@ low-vision users.
 
 <figure>
   <img src="/screenshots/accessable/best-app.webp" width="1132" height="683" loading="lazy" decoding="async" alt="Thirteen members of the AccessAble team on stage, in front of a screen showing the words Best App and the AccessAble logo" />
-  <figcaption>The team after winning Overall Best App at the Fall 2026 Demo. Photo: GT iOS Club.</figcaption>
+  <figcaption>The team after winning Overall Best App at the Fall 2026 Demo. I'm on the far left. Photo: GT iOS Club.</figcaption>
 </figure>
 
 ## What I learned
