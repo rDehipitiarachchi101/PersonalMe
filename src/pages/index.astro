@@ -101,7 +101,10 @@ const projects = await getSortedProjects();
     text-align: center;
   }
   footer a {
-    color: #ffd99a;
+    color: var(--footer-link, #ffd99a);
+  }
+  :global([data-theme='dark']) footer {
+    --footer-link: var(--accent);
   }
   /* Backup address: smaller and softer so Gmail reads as the main contact */
   .gt {
