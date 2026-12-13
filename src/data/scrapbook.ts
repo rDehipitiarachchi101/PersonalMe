@@ -37,7 +37,7 @@ export interface Fact {
 
 export const facts: Fact[] = [
   {
-    label: 'Reading',
+    label: 'Currently reading',
     value: 'There Is No Antimemetics Division',
     // Cover from Open Library (openlibrary.org)
     peek: {
@@ -48,7 +48,7 @@ export const facts: Fact[] = [
     },
   },
   {
-    label: 'On repeat',
+    label: 'Currently listening to',
     value: '"You Gave Your Love to Me Softly" by Weezer',
     peek: {
       src: '/scrapbook/fact-song.webp',
