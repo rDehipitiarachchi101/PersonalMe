@@ -25,7 +25,7 @@ export interface ScrapbookPhoto {
 export const intro = [
   "You'll usually find me building something rather than searching for it, or in the library on a doomscroll session.",
   "I love my cat and working with animals in general, and I'll try any food once.",
-  "This summer I studied abroad with Georgia Tech's College of Computing in Berlin, and these are a few pages from that trip.",
+  "In the summer of 2026 I studied abroad with Georgia Tech's College of Computing in Berlin, and these are a few pages from that trip.",
 ];
 
 export interface Fact {
