@@ -12,6 +12,9 @@ role: Computer vision developer
 team: GT iOS Club, 25–28 people (computer vision subteam of 7–9)
 when: Aug – Dec 2026
 codeUrl: https://github.com/gtiosclub/accessable
+youtube:
+  label: Demo Day video
+  url: https://youtu.be/5fwbCT5WITk?t=1133
 tools:
   - Swift
   - SwiftUI

@@ -56,6 +56,13 @@ const projects = defineCollection({
     award: z.string().optional(),
     // News coverage, shown as "Featured on <label>" on the card and a link on the page.
     press: z.object({ label: z.string(), url: z.url() }).optional(),
+    // A YouTube recording (keep its ?t= start time). Linked on the card, played on the page.
+    youtube: z
+      .object({
+        label: z.string(),
+        url: z.url().regex(/youtu\.?be/, 'Use a youtube.com or youtu.be link'),
+      })
+      .optional(),
     demoUrl: z.url().optional(),
     codeUrl: z.url().optional(),
   }),

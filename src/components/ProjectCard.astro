@@ -15,6 +15,7 @@ const {
   status,
   context,
   demoUrl,
+  youtube,
   codeUrl,
   press,
   award,
@@ -79,6 +80,11 @@ const previews = screenshots.filter((shot) => shot.card);
       {demoUrl && (
         <a href={demoUrl} target="_blank" rel="noopener">
           Live demo
+        </a>
+      )}
+      {youtube && (
+        <a href={youtube.url} target="_blank" rel="noopener">
+          {youtube.label}
         </a>
       )}
       {codeUrl && (
