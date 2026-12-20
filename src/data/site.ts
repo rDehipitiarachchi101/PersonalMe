@@ -14,4 +14,7 @@ export const site = {
   // The resume lives at public/resume.pdf; links open it in a new tab to read,
   // and the browser's PDF viewer still has a download button.
   resumePath: '/resume.pdf',
+  // Contact form delivery (web3forms.com). The key only lets people send to you,
+  // so it's safe in public code. Until it's set, the form shows in dev only.
+  web3formsKey: '',
 };

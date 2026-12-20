@@ -5,6 +5,7 @@ import ProjectCard from '../components/ProjectCard.astro';
 import ExperienceSection from '../components/ExperienceSection.astro';
 import SkillsSection from '../components/SkillsSection.astro';
 import BackToTop from '../components/BackToTop.astro';
+import ContactForm from '../components/ContactForm.astro';
 import { site } from '../data/site';
 import { getSortedProjects } from '../lib/projects';
 
@@ -32,6 +33,7 @@ const projects = await getSortedProjects();
       </section>
 
       <SkillsSection />
+      <ContactForm />
     </div>
 
     <footer>
