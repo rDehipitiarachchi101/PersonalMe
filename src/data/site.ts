@@ -16,5 +16,5 @@ export const site = {
   resumePath: '/resume.pdf',
   // Contact form delivery (web3forms.com). The key only lets people send to you,
   // so it's safe in public code. Until it's set, the form shows in dev only.
-  web3formsKey: '',
+  web3formsKey: '58ef61ed-8691-4649-bbb0-8016fe2f04e5',
 };
