@@ -45,6 +45,7 @@ jobs:
             --exclude 'linkedin\.com'
             --exclude 'youtube\.com'
             --exclude 'rison\.dehip\.dev'
+            --exclude 'api\.web3forms\.com'
             'dist/**/*.html'
           fail: true
 
