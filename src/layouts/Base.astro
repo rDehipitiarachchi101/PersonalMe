@@ -1,5 +1,9 @@
 ---
 // Shared <head> and site-wide styles for every page.
+// Fonts are stored with the site, so they look the same on every device.
+import '@fontsource/young-serif/400.css';
+import '@fontsource-variable/karla/wght.css';
+
 interface Props {
   title: string;
   description: string;
@@ -119,18 +123,22 @@ const imageUrl = new URL('/og.jpg', Astro.site);
     --lede: #cfc6e0;
   }
   html {
+    --font-heading: 'Young Serif', Georgia, serif;
+    --font-body: 'Karla Variable', system-ui, sans-serif;
     scroll-behavior: smooth;
   }
   body {
     margin: 0;
     background: #2a1b2c;
     transition: background-color 0.4s;
-    font-family: 'Avenir Next', Avenir, 'Futura', 'Century Gothic', system-ui, sans-serif;
+    font-family: var(--font-body);
   }
   h1,
   h2,
   h3 {
-    font-family: 'Futura', 'Avenir Next', 'Century Gothic', system-ui, sans-serif;
+    font-family: var(--font-heading);
+    /* Young Serif has one weight; asking for bold would make the browser smear it */
+    font-weight: 400;
   }
   @media (prefers-reduced-motion: reduce) {
     html {

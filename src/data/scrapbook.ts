@@ -49,10 +49,10 @@ export const facts: Fact[] = [
   },
   {
     label: 'Currently listening to',
-    value: '"You Gave Your Love to Me Softly" by Weezer',
+    value: '"So Many Details" by Toro y Moi',
     peek: {
       src: '/scrapbook/fact-song.webp',
-      alt: "Album cover of Weezer's Pinkerton (Deluxe Edition): a snowy Japanese woodblock print under a starry night sky",
+      alt: "Album cover of Toro y Moi's Anything in Return: a colorful engraved portrait of a man lifting round blue glasses, inside a wavy black frame",
       width: 360,
       height: 360,
     },

@@ -5,6 +5,7 @@ import ProjectCard from '../components/ProjectCard.astro';
 import ExperienceSection from '../components/ExperienceSection.astro';
 import SkillsSection from '../components/SkillsSection.astro';
 import BackToTop from '../components/BackToTop.astro';
+import ContactForm from '../components/ContactForm.astro';
 import { site } from '../data/site';
 import { getSortedProjects } from '../lib/projects';
 
@@ -32,6 +33,7 @@ const projects = await getSortedProjects();
       </section>
 
       <SkillsSection />
+      <ContactForm />
     </div>
 
     <footer>
@@ -55,6 +57,10 @@ const projects = await getSortedProjects();
       </p>
       <p class="more">
         <a href="/about">More about me →</a>
+      </p>
+      {/* The year comes from the build, so each deploy keeps it current */}
+      <p class="copyright">
+        © {new Date().getFullYear()} {site.name}. All rights reserved.
       </p>
     </footer>
   </main>
@@ -119,5 +125,10 @@ const projects = await getSortedProjects();
   .more {
     margin-top: 1.25rem;
     font-weight: 600;
+  }
+  .copyright {
+    margin: 2rem 0 0;
+    font-size: 0.85rem;
+    color: rgb(243 230 210 / 0.6);
   }
 </style>

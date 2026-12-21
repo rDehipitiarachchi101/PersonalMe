@@ -31,12 +31,25 @@ const {
   stats,
   tools,
   demoUrl,
+  youtube,
   codeUrl,
   press,
   award,
 } = project.data;
 const { Content } = await render(project);
 const inProgress = status === 'in-progress';
+
+// Turn a YouTube link into its privacy-enhanced embed, keeping the start time (?t=1133 or ?t=18m53s)
+function youtubeEmbed(link: string) {
+  const url = new URL(link);
+  const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v');
+  const t = url.searchParams.get('t') ?? '0';
+  const [, h, m, s] = (t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/) ?? []).map((n) =>
+    Number(n ?? 0),
+  );
+  const start = h * 3600 + m * 60 + s;
+  return `https://www.youtube-nocookie.com/embed/${id}${start ? `?start=${start}` : ''}`;
+}
 ---
 
 <Base title={`${title} | ${site.name}`} description={summary}>
@@ -84,11 +97,16 @@ const inProgress = status === 'in-progress';
           </div>
         </dl>
 
-        {(demoUrl || codeUrl || press) && (
+        {(demoUrl || youtube || codeUrl || press) && (
           <p class="links">
             {demoUrl && (
               <a href={demoUrl} target="_blank" rel="noopener">
                 Live demo
+              </a>
+            )}
+            {youtube && (
+              <a href={youtube.url} target="_blank" rel="noopener">
+                {youtube.label}
               </a>
             )}
             {codeUrl && (
@@ -121,6 +139,19 @@ const inProgress = status === 'in-progress';
         <figure class="demo">
           <video src={video} controls muted playsinline preload="metadata" />
           <figcaption>Demo</figcaption>
+        </figure>
+      )}
+      {youtube && (
+        <figure class="demo">
+          <iframe
+            src={youtubeEmbed(youtube.url)}
+            title={`${title}: ${youtube.label}`}
+            loading="lazy"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          />
+          <figcaption>{youtube.label}</figcaption>
         </figure>
       )}
 
@@ -268,7 +299,8 @@ const inProgress = status === 'in-progress';
   }
   .stats strong {
     display: block;
-    font-family: 'Futura', 'Avenir Next', system-ui, sans-serif;
+    /* Young Serif's 11 looks like II, so numbers use the body font */
+    font-weight: 700;
     font-size: 1.8rem;
     line-height: 1.1;
     color: var(--accent);
@@ -281,8 +313,10 @@ const inProgress = status === 'in-progress';
   .demo {
     margin: 2rem 0 0;
   }
-  .demo video {
+  .demo video,
+  .demo iframe {
     display: block;
+    border: 0;
     width: 100%;
     aspect-ratio: 16 / 9;
     border-radius: 14px;

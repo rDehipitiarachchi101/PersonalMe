@@ -24,6 +24,19 @@ stats:
     label: lean readings, live
   - value: '0'
     label: internet needed to run
+screenshots:
+  - src: /screenshots/lean-tracker/close-up.webp
+    card: true
+    width: 557
+    height: 727
+    alt: Camera view on an Android phone with MediaPipe's pose skeleton drawn in blue over my face, shoulders and arms as I hold a phone
+    caption: 'Live tracking on an Android phone, up close: the blue lines are the pose landmarks MediaPipe finds in each frame.'
+  - src: /screenshots/lean-tracker/full-view.webp
+    card: true
+    width: 485
+    height: 680
+    alt: The same app from farther back, with the skeleton following my shoulders and arms down toward my hips
+    caption: 'Farther back: the shoulder and hip lines are what the lean readings come from.'
 # video: /videos/lean-tracker.mp4   (add once the lab OKs a recording)
 # demoUrl: add once the demo is hosted
 codeUrl: https://github.com/rDehipitiarachchi101/Beats-MediaPipe
