@@ -8,9 +8,11 @@ const titleOf = new Map(projects.map((p) => [p.id, p.data.title]));
 
 // Fail the build on a link to a project that doesn't exist.
 for (const role of sortedExperience) {
-  for (const id of role.projects ?? []) {
-    if (!titleOf.has(id)) {
-      throw new Error(`Experience "${role.role}" links to unknown project "${id}"`);
+  for (const title of [role, ...(role.earlier ?? [])]) {
+    for (const id of title.projects ?? []) {
+      if (!titleOf.has(id)) {
+        throw new Error(`Experience "${title.role}" links to unknown project "${id}"`);
+      }
     }
   }
 }
@@ -19,34 +21,67 @@ for (const role of sortedExperience) {
 <section id="experience" class="experience" aria-labelledby="experience-title">
   <h2 id="experience-title">Experience</h2>
   <ol class="rows">
-    {sortedExperience.map((role) => (
-      <li class="row">
-        <div class="head">
+    {sortedExperience.map((role) =>
+      role.earlier ? (
+        /* A promotion: the org once, then each title with its own dates, newest first */
+        <li class="row">
           <h3>
-            {role.role}{' '}
-            <span class="org">
-              ·{' '}
-              {role.orgUrl ? (
-                <a href={role.orgUrl} target="_blank" rel="noopener">
-                  {role.org}
-                </a>
-              ) : (
-                role.org
-              )}
-            </span>
+            {role.orgUrl ? (
+              <a href={role.orgUrl} target="_blank" rel="noopener">
+                {role.org}
+              </a>
+            ) : (
+              role.org
+            )}
           </h3>
-          <span class="dates">{dateRange(role)}</span>
-        </div>
-        <p class="summary">{role.summary}</p>
-        {role.projects && (
-          <p class="links">
-            {role.projects.map((id) => (
-              <a href={`/projects/${id}/`}>{titleOf.get(id)}</a>
+          <ol class="titles">
+            {[role, ...role.earlier].map((title) => (
+              <li>
+                <div class="head">
+                  <h4>{title.role}</h4>
+                  <span class="dates">{dateRange(title)}</span>
+                </div>
+                <p class="summary">{title.summary}</p>
+                {title.projects && (
+                  <p class="links">
+                    {title.projects.map((id) => (
+                      <a href={`/projects/${id}/`}>{titleOf.get(id)}</a>
+                    ))}
+                  </p>
+                )}
+              </li>
             ))}
-          </p>
-        )}
-      </li>
-    ))}
+          </ol>
+        </li>
+      ) : (
+        <li class="row">
+          <div class="head">
+            <h3>
+              {role.role}{' '}
+              <span class="org">
+                ·{' '}
+                {role.orgUrl ? (
+                  <a href={role.orgUrl} target="_blank" rel="noopener">
+                    {role.org}
+                  </a>
+                ) : (
+                  role.org
+                )}
+              </span>
+            </h3>
+            <span class="dates">{dateRange(role)}</span>
+          </div>
+          <p class="summary">{role.summary}</p>
+          {role.projects && (
+            <p class="links">
+              {role.projects.map((id) => (
+                <a href={`/projects/${id}/`}>{titleOf.get(id)}</a>
+              ))}
+            </p>
+          )}
+        </li>
+      ),
+    )}
   </ol>
 </section>
 
@@ -120,5 +155,51 @@ for (const role of sortedExperience) {
   }
   .links a {
     color: var(--accent);
+  }
+
+  /* Titles at one org, joined by a line: a filled dot is the current title */
+  .titles {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .titles li {
+    position: relative;
+    padding: 0 0 1.25rem 1.6rem;
+  }
+  .titles li:last-child {
+    padding-bottom: 0;
+  }
+  .titles li::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 0.4rem;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--paper);
+  }
+  .titles li:first-child::before {
+    background: var(--accent);
+  }
+  .titles li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 0.4rem;
+    bottom: -0.4rem;
+    width: 2px;
+    background: var(--rule);
+  }
+  h4 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  h3 a {
+    color: inherit;
   }
 </style>

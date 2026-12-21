@@ -13,16 +13,29 @@ export interface Role {
   end?: string;
   summary: string;
   projects?: string[];
+  /** Titles held before `role` at the same org, newest first. Shows a promotion as one entry. */
+  earlier?: Title[];
 }
+
+/** One title within a role: everything except the org. */
+export type Title = Omit<Role, 'org' | 'orgUrl' | 'earlier'>;
 
 export const experience: Role[] = [
   {
-    role: 'iOS Developer',
+    role: 'Senior iOS Developer',
     org: 'Georgia Tech iOS Club',
-    start: '2026-01',
-    summary:
-      "Spring 2026: built the animated drinks screen for a team SwiftUI caffeine tracker. Fall 2026: built the computer vision pipeline for AccessAble, an iOS navigation app for blind and low-vision users, which won Overall Best App at the club's Fall 2026 Demo.",
-    projects: ['accessable'],
+    start: '2027-01',
+    summary: 'Promoted to senior developer for Spring 2027.',
+    earlier: [
+      {
+        role: 'Junior iOS Developer',
+        start: '2026-01',
+        end: '2026-12',
+        summary:
+          "Spring 2026: built the animated drinks screen for a team SwiftUI caffeine tracker. Fall 2026: built the computer vision pipeline for AccessAble, an iOS navigation app for blind and low-vision users, which won Overall Best App at the club's Fall 2026 Demo.",
+        projects: ['accessable'],
+      },
+    ],
   },
   {
     role: 'Undergraduate Researcher',
@@ -64,7 +77,7 @@ const month = (ym: string) =>
     timeZone: 'UTC',
   });
 
-export function dateRange({ start, end }: Role) {
+export function dateRange({ start, end }: Title) {
   // A one-month role (like a hackathon) shows a single date, not "Apr 2026 – Apr 2026".
   if (end === start) return month(start);
   return `${month(start)} – ${end ? month(end) : 'Present'}`;
