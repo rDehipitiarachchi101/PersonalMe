@@ -6,6 +6,7 @@ import Base from '../../layouts/Base.astro';
 import ThemeToggle from '../../components/ThemeToggle.astro';
 import JudgeTuner from '../../components/JudgeTuner.astro';
 import ProjectNav from '../../components/ProjectNav.astro';
+import ReadingProgress from '../../components/ReadingProgress.astro';
 import ProjectStory from '../../components/ProjectStory.astro';
 import RequestTrace from '../../components/RequestTrace.astro';
 import { site } from '../../data/site';
@@ -210,6 +211,7 @@ function youtubeEmbed(link: string) {
       </nav>
     </article>
   </main>
+  <ReadingProgress />
   <ProjectNav id={project.id} next={{ id: next.id, title: next.data.title }} />
 </Base>
 
