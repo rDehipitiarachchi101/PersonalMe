@@ -20,9 +20,10 @@ const {
   press,
   award,
   screenshots,
+  panelColor,
 } = Astro.props.project.data;
 const page = `/projects/${id}/`;
-// Screenshots marked `card: true` in the project file appear under the summary.
+// Screenshots marked `card: true` in the project file appear on the card's panel.
 const previews = screenshots.filter((shot) => shot.card);
 ---
 
@@ -56,23 +57,6 @@ const previews = screenshots.filter((shot) => shot.card);
       </p>
     )}
     <p class="summary">{summary}</p>
-    {previews.length > 0 && (
-      /* A shortcut to the page: hidden from screen readers and Tab, since
-         "View project" below is the same link */
-      <a class="previews" href={page} tabindex="-1" aria-hidden="true">
-        {previews.map((shot) => (
-          <img
-            src={shot.src}
-            alt=""
-            width={shot.width}
-            height={shot.height}
-            style={`--ratio: ${shot.width / shot.height}`}
-            loading="lazy"
-            decoding="async"
-          />
-        ))}
-      </a>
-    )}
     <p class="links">
       <a class="more" href={page}>
         View project
@@ -102,6 +86,29 @@ const previews = screenshots.filter((shot) => shot.card);
       ))}
     </ul>
   </aside>
+  {previews.length > 0 && (
+    /* A shortcut to the page: hidden from screen readers and Tab, since
+       "View project" above is the same link */
+    <a
+      class="previews"
+      href={page}
+      tabindex="-1"
+      aria-hidden="true"
+      style={panelColor && `--panel-color: ${panelColor}`}
+    >
+      {previews.map((shot) => (
+        <img
+          src={shot.src}
+          alt=""
+          width={shot.width}
+          height={shot.height}
+          style={`--ratio: ${shot.width / shot.height}`}
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
+    </a>
+  )}
 </article>
 
 <style>
@@ -154,29 +161,48 @@ const previews = screenshots.filter((shot) => shot.card);
     margin: 0.9rem 0 0;
     line-height: 1.6;
   }
-  /* Screenshot strip: same height for all, width from each image's shape */
+  /* Screenshot panel: a mat in the app's own color with whole screenshots on it */
   .previews {
-    --preview-h: clamp(190px, 24vw, 250px);
+    --shot-h: 340px;
+    grid-column: 1 / -1;
     display: flex;
-    gap: 0.75rem;
-    margin: 1.1rem 0 0;
-    overflow: hidden;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(0.75rem, 3vw, 1.75rem);
+    box-sizing: border-box;
+    min-height: calc(var(--shot-h) + 5rem);
+    padding: clamp(1rem, 4vw, 2.5rem);
+    border-radius: 14px;
+    background: var(--panel-color, var(--panel));
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .previews img {
-    /* Wide shots give up width first when the card is narrow (cropped, not squashed) */
-    flex: 0 1 auto;
+    /* Growing by each image's shape keeps them all the same height, uncropped */
+    flex: var(--ratio) 1 0;
     min-width: 0;
-    height: var(--preview-h);
-    width: calc(var(--preview-h) * var(--ratio));
-    object-fit: cover;
-    object-position: top;
+    max-width: calc(var(--shot-h) * var(--ratio));
+    height: auto;
+    aspect-ratio: var(--ratio);
     border-radius: 12px;
-    box-shadow: 0 0 0 1px var(--edge);
-    background: #1b2230;
+    box-shadow:
+      0 2px 6px rgb(0 0 0 / 0.18),
+      0 14px 32px rgb(0 0 0 / 0.24);
     transition: transform 0.25s;
   }
   .previews:hover img {
     transform: translateY(-3px);
+  }
+  /* At night a bright panel would glare: same hue, much darker, with dimmed shots */
+  :global([data-theme='dark']) .previews {
+    background: color-mix(in srgb, var(--panel-color, var(--panel)) 30%, #1e1b32);
+  }
+  @supports (color: oklch(from red l c h)) {
+    :global([data-theme='dark']) .previews {
+      background: oklch(from var(--panel-color, var(--panel)) min(l, 0.32) c h);
+    }
+  }
+  :global([data-theme='dark']) .previews img {
+    filter: brightness(0.88);
   }
   @media (prefers-reduced-motion: reduce) {
     .previews img {
@@ -228,6 +254,14 @@ const previews = screenshots.filter((shot) => shot.card);
   @media (max-width: 640px) {
     .card {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .previews {
+      min-height: 0;
+      /* Right after the text, before the tools */
+      order: 1;
+    }
+    .tools {
+      order: 2;
     }
   }
 </style>

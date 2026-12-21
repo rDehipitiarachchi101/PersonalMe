@@ -31,14 +31,15 @@ stats:
     label: on the computer vision subteam
   - value: 1st
     label: Overall Best App, Fall 2026 Demo
+panelColor: '#a9c9ca'
 screenshots:
   - src: /screenshots/accessable/priorities.webp
-    card: true
     width: 600
     height: 1304
     alt: AccessAble settings listing what the app mentions first (hazards, navigation, people, signs, landmarks) and which announcements are spoken automatically
     caption: 'Announcement priorities (my feature): what the app says first, and what it says only when asked.'
   - src: /screenshots/accessable/nfc-tag.webp
+    card: true
     width: 600
     height: 1304
     alt: AccessAble home screen after scanning an NFC tag, showing the tag label Elevator under the Scan Tag button

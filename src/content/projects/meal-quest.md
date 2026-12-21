@@ -30,6 +30,7 @@ stats:
     label: layers from calendar to a specific meal
   - value: $25
     label: of Claude credits for the whole team
+panelColor: '#5d8064'
 screenshots:
   - src: /screenshots/meal-quest/title.webp
     width: 1440

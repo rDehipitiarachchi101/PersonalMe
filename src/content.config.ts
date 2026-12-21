@@ -41,12 +41,17 @@ const projects = defineCollection({
           height: z.number().int().positive(),
           alt: z.string(),
           caption: z.string(),
-          // Also show this one under the summary on the homepage card.
+          // Also show this one on the homepage card's panel.
           card: z.boolean().default(false),
         }),
       )
       .max(6)
       .default([]),
+    // The homepage panel behind the screenshots: a muted color from the app itself.
+    panelColor: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/, 'Use a six-digit hex color, e.g. #c9d1b8')
+      .optional(),
     // Big-number callouts at the top of the page.
     stats: z
       .array(z.object({ value: z.string(), label: z.string() }))

@@ -26,6 +26,7 @@ stats:
     label: failures to inject and catch
   - value: '13'
     label: decision cards
+panelColor: '#4a2320'
 screenshots:
   - src: /screenshots/eval-noir/overview-dec-5.webp
     width: 1500
@@ -38,7 +39,6 @@ screenshots:
     alt: The same view of the city five days later, now in the rain, with street lamps glowing between the towers and five labeled landmarks
     caption: 'Dec 10, 2026: a fifth district, plus traffic, street lamps, neon signs and rain.'
   - src: /screenshots/eval-noir/overview.webp
-    card: true
     width: 1500
     height: 1000
     alt: The same view of the current city, with rain, mist between the towers, marked roads, a neon hotel sign and five labeled landmarks

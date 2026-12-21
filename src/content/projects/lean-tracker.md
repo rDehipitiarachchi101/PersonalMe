@@ -24,6 +24,7 @@ stats:
     label: lean readings, live
   - value: '0'
     label: internet needed to run
+panelColor: '#a9b6d3'
 screenshots:
   - src: /screenshots/lean-tracker/close-up.webp
     card: true

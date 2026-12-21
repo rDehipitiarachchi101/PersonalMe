@@ -30,6 +30,7 @@ stats:
     label: REST endpoints so far
   - value: '25'
     label: automated backend tests
+panelColor: '#b9c4a4'
 screenshots:
   - src: /screenshots/leaflore/garden-light.webp
     card: true
