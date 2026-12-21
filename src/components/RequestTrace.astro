@@ -1,0 +1,332 @@
+---
+// A clickable walk through one request: pick a scenario, then step through it
+// or press "Run trace". Without JavaScript, every step of the first scenario
+// is listed instead.
+import type { Trace } from '../data/traces';
+
+interface Props {
+  trace: Trace;
+}
+const { trace } = Astro.props;
+---
+
+<section class="trace" aria-labelledby="trace-title">
+  <h2 id="trace-title">{trace.title}</h2>
+  <p class="intro">{trace.intro}</p>
+
+  <request-trace>
+    <div class="bar">
+      <div class="scenarios" role="group" aria-label="Scenario">
+        {trace.scenarios.map((scenario, i) => (
+          <button type="button" data-scenario={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {scenario.name}
+          </button>
+        ))}
+      </div>
+      <button type="button" class="run">
+        Run trace
+      </button>
+    </div>
+
+    {trace.scenarios.map((scenario, i) => (
+      <div class="scenario" data-panel={i} hidden={i !== 0}>
+        <p class="outcome">{scenario.outcome}</p>
+        <ol class="steps">
+          {trace.path.map((name, s) => {
+            const step = scenario.steps[s];
+            const refusedHere = scenario.refused && s === scenario.steps.length - 1;
+            return (
+              <li>
+                {step ? (
+                  <button type="button" data-step={s} class:list={{ refused: refusedHere }}>
+                    <span class="number">{refusedHere ? scenario.refused : s + 1}</span>
+                    {name}
+                  </button>
+                ) : (
+                  <span class="skipped">
+                    <span class="number">{s + 1}</span>
+                    {name}
+                    <span class="visually-hidden">(never reached)</span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {/* All details share one grid cell, so the box keeps its height between steps */}
+        <div class="details" aria-live="polite">
+          {scenario.steps.map((step, s) => (
+            <div class="detail" data-detail={s}>
+              <p class="label">
+                Step {s + 1}: {step.name}
+              </p>
+              <p class="code">{step.code}</p>
+              <p>{step.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+  </request-trace>
+</section>
+
+<script>
+  const STEP_MS = 1800;
+
+  class RequestTrace extends HTMLElement {
+    #scenario = 0;
+    #step = 0;
+    #timer: number | undefined;
+
+    connectedCallback() {
+      this.classList.add('ready');
+      this.addEventListener('click', (event) => {
+        const button = (event.target as Element).closest('button');
+        if (!button) return;
+        const running = this.#timer !== undefined;
+        this.#stop();
+        if (button.dataset.scenario) {
+          this.#scenario = Number(button.dataset.scenario);
+          this.#show(0);
+        } else if (button.dataset.step) {
+          this.#show(Number(button.dataset.step));
+        } else if (!running) {
+          this.#run();
+        }
+      });
+      this.#show(0);
+    }
+
+    disconnectedCallback() {
+      this.#stop();
+    }
+
+    get #panel() {
+      return this.querySelector<HTMLElement>(`[data-panel="${this.#scenario}"]`)!;
+    }
+
+    #show(step: number) {
+      this.#step = step;
+      this.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
+        panel.hidden = panel !== this.#panel;
+      });
+      this.querySelectorAll<HTMLElement>('[data-scenario]').forEach((button) => {
+        button.setAttribute(
+          'aria-pressed',
+          String(Number(button.dataset.scenario) === this.#scenario),
+        );
+      });
+      this.#panel.querySelectorAll<HTMLElement>('[data-step]').forEach((button) => {
+        const s = Number(button.dataset.step);
+        button.classList.toggle('done', s < step);
+        if (s === step) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+      this.#panel.querySelectorAll<HTMLElement>('[data-detail]').forEach((detail) => {
+        detail.classList.toggle('current', Number(detail.dataset.detail) === step);
+      });
+    }
+
+    #run() {
+      const last = this.#panel.querySelectorAll('[data-step]').length - 1;
+      this.#show(0);
+      this.querySelector('.run')!.textContent = 'Stop';
+      this.#timer = window.setInterval(() => {
+        this.#show(this.#step + 1);
+        if (this.#step >= last) this.#stop();
+      }, STEP_MS);
+    }
+
+    #stop() {
+      window.clearInterval(this.#timer);
+      this.#timer = undefined;
+      this.querySelector('.run')!.textContent = 'Run trace';
+    }
+  }
+  customElements.define('request-trace', RequestTrace);
+</script>
+
+<style>
+  .trace {
+    --on-accent: #fff;
+    --refused: #a3312b;
+    margin: 2.25rem 0 0;
+  }
+  :global([data-theme='dark']) .trace {
+    --on-accent: #1e1b32;
+    --refused: #ffab9f;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  .intro {
+    margin: 0.4rem 0 0;
+  }
+  request-trace {
+    display: block;
+    margin: 1rem 0 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+
+  .bar {
+    /* The buttons do nothing without JavaScript, so they wait for it */
+    display: none;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .ready .bar {
+    display: flex;
+  }
+  .scenarios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+  .bar button {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.95rem;
+    border-radius: 999px;
+    background: var(--chip);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .bar button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .bar .run {
+    min-width: 6.8rem;
+    background: var(--ink);
+    color: var(--on-ink, #fff8ec);
+  }
+  :global([data-theme='dark']) .bar .run {
+    --on-ink: #1e1b32;
+  }
+
+  .outcome {
+    margin: 1rem 0 0;
+    font-weight: 600;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps button,
+  .skipped {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    background: var(--chip);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    transition: background-color 0.2s;
+  }
+  .number {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .steps .done {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .refused .number {
+    font-weight: 700;
+    color: var(--refused);
+  }
+  .steps [aria-current] {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: none;
+  }
+  .steps .refused[aria-current] {
+    background: var(--refused);
+  }
+  .steps [aria-current] .number {
+    color: inherit;
+  }
+  .skipped {
+    background: none;
+    box-shadow: none;
+    border: 1px dashed var(--muted);
+    color: var(--muted);
+  }
+
+  .details {
+    display: grid;
+    gap: 1rem;
+    margin: 0.75rem 0 0;
+    padding: 0.9rem 1.1rem;
+    border-radius: 10px;
+    background: var(--chip);
+  }
+  .ready .detail {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .ready .detail.current {
+    visibility: visible;
+  }
+  .detail p {
+    margin: 0.35rem 0 0;
+  }
+  .detail .label {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .detail .code {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .steps button,
+    .skipped {
+      padding-inline: 0.55rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .steps button {
+      transition: none;
+    }
+  }
+</style>

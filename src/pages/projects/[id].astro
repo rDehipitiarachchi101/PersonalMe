@@ -4,7 +4,9 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ThemeToggle from '../../components/ThemeToggle.astro';
+import RequestTrace from '../../components/RequestTrace.astro';
 import { site } from '../../data/site';
+import { traces } from '../../data/traces';
 import { getSortedProjects } from '../../lib/projects';
 
 export async function getStaticPaths() {
@@ -38,6 +40,8 @@ const {
 } = project.data;
 const { Content } = await render(project);
 const inProgress = status === 'in-progress';
+// Only some projects have an interactive request trace
+const trace = traces[project.id];
 
 // Turn a YouTube link into its privacy-enhanced embed, keeping the start time (?t=1133 or ?t=18m53s)
 function youtubeEmbed(link: string) {
@@ -176,6 +180,8 @@ function youtubeEmbed(link: string) {
           ))}
         </ul>
       )}
+
+      {trace && <RequestTrace trace={trace} />}
 
       <div class="prose">
         <Content />
