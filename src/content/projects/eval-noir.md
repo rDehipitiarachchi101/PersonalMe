@@ -26,6 +26,39 @@ stats:
     label: failures to inject and catch
   - value: '13'
     label: decision cards
+screenshots:
+  - src: /screenshots/eval-noir/overview-dec-5.webp
+    width: 1500
+    height: 1000
+    alt: The first version of Eval Noir, a dark Art Deco city under a red sky, with labels on four landmark towers and a blimp shining a searchlight
+    caption: 'Dec 5, 2026: the first version, with four districts.'
+  - src: /screenshots/eval-noir/overview-dec-10.webp
+    width: 1500
+    height: 1000
+    alt: The same view of the city five days later, now in the rain, with street lamps glowing between the towers and five labeled landmarks
+    caption: 'Dec 10, 2026: a fifth district, plus traffic, street lamps, neon signs and rain.'
+  - src: /screenshots/eval-noir/overview.webp
+    card: true
+    width: 1500
+    height: 1000
+    alt: The same view of the current city, with rain, mist between the towers, marked roads, a neon hotel sign and five labeled landmarks
+    caption: 'Dec 11, 2026: the current city, with marked roads, ground mist and street detail. The pedestrians are too small to see from up here.'
+  - src: /screenshots/eval-noir/eval-lab.webp
+    card: true
+    width: 1500
+    height: 1000
+    alt: The Eval Lab results panel beside the 3D city, with four closed checks and two open checks marked pass and the grounding check marked caught
+    caption: 'The Eval Lab after injecting a made-up command flag into a simulated agent run. All four closed checks pass, and only the simulated grounding judge catches it.'
+  - src: /screenshots/eval-noir/workshop.webp
+    width: 1500
+    height: 1000
+    alt: The Workshop panel beside the 3D city, with a JavaScript grader in a code editor above its results, 7 of 7 caught with no false alarms
+    caption: "Workshop step 3: a grader's code and its results on 12 labeled traces. This is the app's built-in reference solution."
+  - src: /screenshots/eval-noir/foundry.webp
+    width: 1500
+    height: 1000
+    alt: The Ratchet Foundry panel beside the 3D city, with a bar chart of escaped incidents that peaks at 27 in week 2 and stays between 6 and 9 from week 3 on
+    caption: 'The Ratchet Foundry after nine simulated weeks, with each failure guarded against as it was found.'
 ---
 
 ## Overview
@@ -63,10 +96,10 @@ GitHub Actions workflow.
 ## How it works
 
 - **The city is generated in code.** Towers are stacks of boxes that narrow as they
-  rise, with window, road and paving textures drawn on a canvas. A fixed random seed
-  makes the city look the same on every load.
-- **Custom shaders set the mood.** They draw the sky, the searchlight
-  beams, the manhole steam and the film grain.
+  rise, with window, road and paving textures drawn on a canvas. Fixed random
+  seeds make the city look the same on every load.
+- **Custom shaders set the mood.** They draw the sky, the rain, the
+  searchlight beams, the manhole steam and the film grain.
 - **Closed checks really run.** Each simulated agent run is a list of steps and tool
   calls. Closed checks such as schema validation, forbidden commands and budget limits
   are ordinary functions that run on that data.
