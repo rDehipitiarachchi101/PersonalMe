@@ -1,0 +1,340 @@
+---
+// Floating bar on project pages: back to the list, jump to a section, next project.
+// The menu is built from the page's own headings, so new sections appear by themselves.
+// Without JavaScript only the two links show.
+interface Props {
+  id: string;
+  next: { id: string; title: string };
+}
+const { id, next } = Astro.props;
+---
+
+<project-nav>
+  <nav aria-label="Project">
+    <a href={`/#project-${id}`}>
+      <span aria-hidden="true">←</span> Projects
+    </a>
+    <button type="button" aria-expanded="false" aria-controls="section-menu" hidden>
+      <span class="number" data-number></span>
+      <span class="name" data-name></span>
+      <svg viewBox="0 0 12 8" aria-hidden="true">
+        <path
+          d="M1.5 6.5 6 2l4.5 4.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+      <span class="visually-hidden">, choose a section</span>
+    </button>
+    <a href={`/projects/${next.id}/`} aria-label={`Next project: ${next.title}`}>
+      <span class="long">{next.title}</span>
+      <span class="short">Next</span>
+      <span aria-hidden="true">→</span>
+    </a>
+    <ol id="section-menu" hidden></ol>
+  </nav>
+</project-nav>
+
+<script>
+  class ProjectNav extends HTMLElement {
+    #headings: HTMLElement[] = [];
+    #current = -1;
+    // A section picked from the menu stays current until the reader scrolls on their own:
+    // the last few can share one screen, where position alone can't tell them apart
+    #picked: number | undefined;
+    #frame = 0;
+    #cleanup = new AbortController();
+
+    connectedCallback() {
+      this.#headings = [
+        ...document.querySelectorAll<HTMLElement>('article h1, article h2:not(aside h2)'),
+      ];
+      this.#headings.forEach((heading, i) => {
+        const target = this.#target(heading);
+        target.id ||= `section-${i}`;
+        const link = document.createElement('a');
+        link.href = `#${target.id}`;
+        const number = document.createElement('span');
+        number.className = 'number';
+        number.textContent = this.#number(i);
+        link.append(number, this.#name(i));
+        const item = document.createElement('li');
+        item.append(link);
+        this.#menu.append(item);
+      });
+      this.#button.hidden = false;
+
+      const { signal } = this.#cleanup;
+      this.#button.addEventListener('click', () => this.#toggle(!!this.#menu.hidden), { signal });
+      this.#menu.addEventListener(
+        'click',
+        (event) => {
+          const link = (event.target as Element).closest('a');
+          if (!link) return;
+          this.#picked = [...this.#menu.querySelectorAll('a')].indexOf(link);
+          this.#toggle(false);
+          this.#update();
+        },
+        { signal },
+      );
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (!this.contains(event.target as Node)) this.#toggle(false);
+        },
+        { signal },
+      );
+      this.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key !== 'Escape' || this.#menu.hidden) return;
+          this.#toggle(false);
+          this.#button.focus();
+        },
+        { signal },
+      );
+      // Tabbing out of the bar closes the menu too
+      this.addEventListener(
+        'focusout',
+        (event) => {
+          if (event.relatedTarget && !this.contains(event.relatedTarget as Node))
+            this.#toggle(false);
+        },
+        { signal },
+      );
+      for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+        window.addEventListener(type, () => (this.#picked = undefined), { passive: true, signal });
+      }
+      const onScroll = () => {
+        this.#frame ||= requestAnimationFrame(() => {
+          this.#frame = 0;
+          this.#update();
+        });
+      };
+      window.addEventListener('scroll', onScroll, { passive: true, signal });
+      window.addEventListener('resize', onScroll, { signal });
+      this.#update();
+    }
+
+    disconnectedCallback() {
+      this.#cleanup.abort();
+      cancelAnimationFrame(this.#frame);
+    }
+
+    get #button() {
+      return this.querySelector('button')!;
+    }
+
+    get #menu() {
+      return this.querySelector<HTMLElement>('ol')!;
+    }
+
+    // A section can start with its picture, so jump to the section, not its heading
+    #target(heading: HTMLElement) {
+      return heading.closest<HTMLElement>('section') ?? heading;
+    }
+
+    #number(i: number) {
+      return String(i).padStart(2, '0');
+    }
+
+    #name(i: number) {
+      return i === 0 ? 'Intro' : (this.#headings[i].textContent ?? '').trim();
+    }
+
+    #toggle(open: boolean) {
+      this.#menu.hidden = !open;
+      this.#button.setAttribute('aria-expanded', String(open));
+      if (open) this.#menu.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    }
+
+    // The current section is the last one that starts in the top third of the screen
+    #update() {
+      const atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
+      const line = atEnd ? window.innerHeight : window.innerHeight / 3;
+      const current =
+        this.#picked ??
+        Math.max(
+          0,
+          this.#headings.findLastIndex((h) => this.#target(h).getBoundingClientRect().top <= line),
+        );
+      if (current === this.#current) return;
+      this.#current = current;
+      this.querySelector('[data-number]')!.textContent = this.#number(current);
+      this.querySelector('[data-name]')!.textContent = this.#name(current);
+      this.#menu.querySelectorAll('a').forEach((link, i) => {
+        if (i === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+  }
+  customElements.define('project-nav', ProjectNav);
+</script>
+
+<style>
+  nav {
+    --bar: #2b1d24;
+    --bar-ink: #fff8ec;
+    --bar-soft: #453039;
+    --bar-accent: #f0b775;
+    position: fixed;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 40;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    box-sizing: border-box;
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.35rem;
+    border-radius: 999px;
+    background: var(--bar);
+    color: var(--bar-ink);
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      0 10px 30px rgb(20 10 20 / 0.45);
+  }
+  /* Lighter than the page's night paper, so the bar stands out from it */
+  :global([data-theme='dark']) nav {
+    --bar: #45406a;
+    --bar-ink: #f1ecf7;
+    --bar-soft: #5b5585;
+    --bar-accent: #c9d3ee;
+  }
+  a,
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  button {
+    min-width: 0;
+    background: var(--bar-soft);
+  }
+  /* display: flex above would win over the hidden attribute */
+  [hidden] {
+    display: none;
+  }
+  a:hover,
+  button:hover {
+    background: var(--bar-soft);
+  }
+  button:hover {
+    filter: brightness(1.15);
+  }
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--bar-accent);
+    outline-offset: 1px;
+  }
+  .name {
+    overflow: hidden;
+    max-width: 17rem;
+    text-overflow: ellipsis;
+  }
+  nav :global(.number) {
+    color: var(--bar-accent);
+    font-variant-numeric: tabular-nums;
+  }
+  svg {
+    flex: none;
+    width: 0.75rem;
+    transition: rotate 0.2s;
+  }
+  [aria-expanded='true'] svg {
+    rotate: 180deg;
+  }
+  .short {
+    display: none;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  ol {
+    position: absolute;
+    bottom: calc(100% + 0.6rem);
+    left: 50%;
+    translate: -50% 0;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100vw - 1.5rem);
+    max-height: min(65vh, 32rem);
+    margin: 0;
+    padding: 0.4rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px;
+    background: var(--bar);
+    list-style: none;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      0 14px 40px rgb(20 10 20 / 0.5);
+  }
+  /* The links are made by the script, so they don't get this file's scoped styles */
+  ol :global(a) {
+    display: flex;
+    gap: 0.7rem;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 12px;
+    color: inherit;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: normal;
+  }
+  ol :global(a:hover),
+  ol :global([aria-current]) {
+    background: var(--bar-soft);
+  }
+  ol :global(a:focus-visible) {
+    outline: 3px solid var(--bar-accent);
+    outline-offset: -3px;
+  }
+
+  @media (max-width: 640px) {
+    a,
+    button {
+      padding: 0 0.75rem;
+    }
+    .long {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+  }
+  @media print {
+    nav {
+      display: none;
+    }
+  }
+</style>

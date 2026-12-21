@@ -5,6 +5,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ThemeToggle from '../../components/ThemeToggle.astro';
 import JudgeTuner from '../../components/JudgeTuner.astro';
+import ProjectNav from '../../components/ProjectNav.astro';
 import ProjectStory from '../../components/ProjectStory.astro';
 import RequestTrace from '../../components/RequestTrace.astro';
 import { site } from '../../data/site';
@@ -209,12 +210,14 @@ function youtubeEmbed(link: string) {
       </nav>
     </article>
   </main>
+  <ProjectNav id={project.id} next={{ id: next.id, title: next.data.title }} />
 </Base>
 
 <style>
   .underground {
     min-height: 100vh;
-    padding: clamp(1.5rem, 5vw, 4rem) 6vw 4rem;
+    /* The extra space at the bottom keeps the floating bar off the last link */
+    padding: clamp(1.5rem, 5vw, 4rem) 6vw 6rem;
     background: var(--underground);
     box-sizing: border-box;
   }
@@ -230,6 +233,9 @@ function youtubeEmbed(link: string) {
       inset 0 0 0 1px var(--edge),
       0 24px 60px rgb(40 20 20 / 0.35);
     line-height: 1.65;
+  }
+  .page :global(:is(h1, h2, section)) {
+    scroll-margin-top: 1.5rem;
   }
   /* Room for text beside screenshots; plain text keeps a readable line length */
   .roomy {
