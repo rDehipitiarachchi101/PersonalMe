@@ -1,0 +1,502 @@
+---
+// Eval Noir's judge calibration as a small interactive: move the pass mark, flip the
+// rubric switches, and see which of 12 answers the simulated judge gets right.
+import { answers, judge, presets } from '../data/judge';
+
+const start = presets[0].settings;
+const startRight = judge(start).filter((r) => r.right).length;
+const switches = [
+  { name: 'ignoreLength', label: 'Ignore length', note: 'Judges tend to reward long answers.' },
+  { name: 'evidence', label: 'Quote evidence first', note: 'Makes the scores steadier.' },
+  { name: 'strictest', label: 'Use the lowest score', note: 'One weak spot fails the answer.' },
+];
+---
+
+<section class="tuner" aria-labelledby="tuner-title">
+  <h2 id="tuner-title">Tune the judge yourself</h2>
+  <p class="intro">
+    From the Workshop: an AI judge grades 12 answers to a data question, and an expert has already
+    graded them. Change the judge until the two agree. The judge is simulated, with the same formula
+    as the app.
+  </p>
+
+  <judge-tuner>
+    <p class="fallback">
+      With the starting settings, the judge agrees with the expert on {startRight} of{' '}
+      {answers.length} answers. Turn on JavaScript to tune it here.
+    </p>
+
+    <div class="live">
+      <div class="presets" role="group" aria-label="Presets">
+        {presets.map((preset, i) => (
+          <button type="button" data-preset={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {preset.name}
+          </button>
+        ))}
+      </div>
+
+      <div class="result">
+        <p class="count">
+          <strong data-count></strong> of {answers.length} right
+        </p>
+        <p class="message" aria-live="polite" data-message></p>
+      </div>
+
+      <div class="plot">
+        <div class="zone" aria-hidden="true">
+          <span>Passes</span>
+        </div>
+        {(['pass', 'fail'] as const).map((expert) => (
+          <div class="lane" role="group" aria-label={`Answers the expert would ${expert}`}>
+            <span class="lane-name" aria-hidden="true">
+              {expert === 'pass' ? 'Good answers' : 'Bad answers'}
+              <span class="wide-only">, says the expert</span>
+            </span>
+            {answers
+              .filter((a) => a.expert === expert)
+              .map((a) => (
+                <button type="button" class="dot" data-answer={a.id} />
+              ))}
+          </div>
+        ))}
+        <div class="axis" aria-hidden="true">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <span style={`left: ${(n - 1) * 25}%`}>{n}</span>
+          ))}
+        </div>
+        <label class="slider">
+          <span>
+            Pass mark <output data-mark></output>
+          </span>
+          <input type="range" min="2.5" max="4.5" step="0.25" value={start.threshold} />
+        </label>
+      </div>
+      <p class="key" aria-hidden="true">
+        <span>
+          <i class="dot"></i> Judge agrees
+        </span>
+        <span>
+          <i class="dot wrong"></i> Judge is wrong
+        </span>
+        <span>Pick one to see why</span>
+      </p>
+
+      <div class="controls">
+        {switches.map((s) => (
+          <label class="switch">
+            <input type="checkbox" name={s.name} />
+            <span>
+              <b>{s.label}</b>
+              {s.note}
+            </span>
+          </label>
+        ))}
+      </div>
+
+      <div class="detail" aria-live="polite">
+        <p class="name" data-name></p>
+        <p data-verdict></p>
+        <p data-why></p>
+      </div>
+    </div>
+  </judge-tuner>
+</section>
+
+<script>
+  import { judge, presets, type JudgeSettings } from '../data/judge';
+
+  const DOT = 26; // px a dot needs, including its gap
+
+  class JudgeTuner extends HTMLElement {
+    #settings: JudgeSettings = { ...presets[0].settings };
+    #answer = 'o3';
+    #resize = new ResizeObserver(() => this.#place());
+
+    connectedCallback() {
+      this.classList.add('ready');
+      this.addEventListener('click', (event) => {
+        const { preset, answer } = (event.target as Element).closest('button')?.dataset ?? {};
+        if (preset) this.#settings = { ...presets[Number(preset)].settings };
+        if (answer) this.#answer = answer;
+        if (preset || answer) this.#show();
+      });
+      this.addEventListener('input', () => {
+        this.#settings = {
+          threshold: Number(this.#slider.value),
+          ignoreLength: this.#switch('ignoreLength').checked,
+          evidence: this.#switch('evidence').checked,
+          strictest: this.#switch('strictest').checked,
+        };
+        this.#show();
+      });
+      this.#show();
+      this.#resize.observe(this.querySelector('.plot')!);
+    }
+
+    disconnectedCallback() {
+      this.#resize.disconnect();
+    }
+
+    get #slider() {
+      return this.querySelector<HTMLInputElement>('[type="range"]')!;
+    }
+
+    #switch(name: string) {
+      return this.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+    }
+
+    #text(name: string, text: string) {
+      this.querySelector(`[data-${name}]`)!.textContent = text;
+    }
+
+    #show() {
+      const s = this.#settings;
+      const results = judge(s);
+
+      this.#slider.value = String(s.threshold);
+      this.#switch('ignoreLength').checked = s.ignoreLength;
+      this.#switch('evidence').checked = s.evidence;
+      this.#switch('strictest').checked = s.strictest;
+      this.querySelectorAll<HTMLElement>('[data-preset]').forEach((button) => {
+        const preset = presets[Number(button.dataset.preset)].settings;
+        const same = (Object.keys(preset) as (keyof JudgeSettings)[]).every(
+          (key) => preset[key] === s[key],
+        );
+        button.setAttribute('aria-pressed', String(same));
+      });
+
+      const badPassed = results.filter((r) => !r.right && r.verdict === 'pass').length;
+      const goodFailed = results.filter((r) => !r.right && r.verdict === 'fail').length;
+      const n = (count: number, kind: string) => `${count} ${kind} answer${count === 1 ? '' : 's'}`;
+      this.#text('count', String(results.length - badPassed - goodFailed));
+      this.#text(
+        'message',
+        badPassed && goodFailed
+          ? `It passes ${n(badPassed, 'bad')} and fails ${n(goodFailed, 'good')}.`
+          : badPassed
+            ? `Too easy: it passes ${n(badPassed, 'bad')}.`
+            : goodFailed
+              ? `Too harsh: it fails ${n(goodFailed, 'good')}.`
+              : 'Full agreement. Next, test it on answers it has not been tuned on.',
+      );
+      this.#text('mark', s.threshold.toFixed(2));
+      this.querySelector<HTMLElement>('.plot')!.style.setProperty(
+        '--mark',
+        `${(s.threshold - 1) * 25}%`,
+      );
+
+      for (const r of results) {
+        const dot = this.querySelector<HTMLElement>(`[data-answer="${r.id}"]`)!;
+        dot.dataset.score = String(r.score);
+        dot.classList.toggle('wrong', !r.right);
+        dot.setAttribute('aria-pressed', String(r.id === this.#answer));
+        dot.setAttribute(
+          'aria-label',
+          `${r.name}: judge ${r.score.toFixed(2)}, ${r.verdict}. ${r.right ? 'Agrees' : 'Wrong'}.`,
+        );
+        if (r.id === this.#answer) {
+          this.#text('name', r.name);
+          this.#text('verdict', `Judge: ${r.score.toFixed(2)}, ${r.verdict}. Expert: ${r.expert}.`);
+          this.#text('why', r.why);
+        }
+      }
+      this.#place();
+    }
+
+    // Slide each dot to its score, stacking the ones that would overlap
+    #place() {
+      this.querySelectorAll<HTMLElement>('.lane').forEach((lane) => {
+        const dots = [...lane.querySelectorAll<HTMLElement>('[data-answer]')];
+        const rowEnds: number[] = [];
+        dots
+          .map((dot) => ({ dot, x: ((Number(dot.dataset.score) - 1) / 4) * lane.clientWidth }))
+          .sort((a, b) => a.x - b.x)
+          .forEach(({ dot, x }) => {
+            let row = rowEnds.findIndex((end) => x - end >= DOT);
+            if (row < 0) row = rowEnds.length;
+            rowEnds[row] = x;
+            dot.style.translate = `${x}px ${row * DOT}px`;
+          });
+      });
+    }
+  }
+  customElements.define('judge-tuner', JudgeTuner);
+</script>
+
+<style>
+  .tuner {
+    --on-accent: #fff;
+    --wrong: #a3312b;
+    margin: clamp(2.5rem, 7vw, 4.5rem) 0 0;
+  }
+  :global([data-theme='dark']) .tuner {
+    --on-accent: #1e1b32;
+    --wrong: #ffab9f;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  p {
+    margin: 0;
+  }
+  .intro {
+    max-width: 44rem;
+    margin: 0.4rem 0 0;
+  }
+  judge-tuner {
+    display: block;
+    margin: 1rem 0 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  /* The controls do nothing without JavaScript, so they wait for it */
+  .live,
+  .ready .fallback {
+    display: none;
+  }
+  .ready .live {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+  .presets button {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.95rem;
+    border-radius: 999px;
+    background: var(--chip);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .presets [aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.25rem;
+  }
+  .count {
+    font-weight: 600;
+  }
+  .count strong {
+    display: inline-block;
+    font-size: 2.6rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+
+  .plot {
+    --dot: 22px;
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    /* Room for half a dot at each end of the scale */
+    margin: 0 calc(var(--dot) / 2 + 2px);
+    padding-top: 1.6rem;
+  }
+  .zone {
+    position: absolute;
+    /* Stops at the axis, which the slider sits under */
+    inset: 0 calc(var(--dot) / -2 - 2px) 4.7rem var(--mark);
+    border-left: 3px solid var(--ink);
+    border-radius: 0 10px 10px 0;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    transition: left 0.25s;
+  }
+  .zone span {
+    position: absolute;
+    top: 0.2rem;
+    left: 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .lane {
+    position: relative;
+    height: 132px;
+    border-top: 1px solid var(--rule);
+  }
+  .lane + .lane {
+    height: 158px;
+  }
+  .lane-name {
+    position: absolute;
+    top: 0.3rem;
+    left: calc(var(--dot) / -2);
+    font-size: 0.8rem;
+    line-height: 1.2;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .dot {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .lane .dot {
+    position: absolute;
+    top: 1.6rem;
+    left: calc(var(--dot) / -2);
+    transition: translate 0.25s;
+  }
+  /* Wrong answers differ in shape too, not only in color */
+  .dot.wrong {
+    border-radius: 5px;
+    background: var(--wrong);
+  }
+  .dot.wrong::after {
+    content: '×';
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--on-accent);
+  }
+  .lane .dot[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 4px var(--ink);
+    z-index: 1;
+  }
+  .axis {
+    position: relative;
+    height: 1.1rem;
+    border-top: 1px solid var(--muted);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .axis span {
+    position: absolute;
+    translate: -50% 0;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .key .dot {
+    font-style: normal;
+    scale: 0.75;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+  }
+  .slider {
+    height: 3.1rem;
+    font-weight: 600;
+  }
+  .slider span {
+    display: block;
+    text-align: center;
+    /* Centered under the slider, not the whole scale */
+    margin: 0 12.5% 0 37.5%;
+  }
+  .slider output {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+  .slider input {
+    /* Spans 2.5 to 4.5 on the scale above, so the handle sits under the pass line.
+       The extra 16px is the handle's own width. */
+    display: block;
+    box-sizing: border-box;
+    width: calc(50% + 16px);
+    height: 1.6rem;
+    margin: 0 0 0 calc(37.5% - 8px);
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .switch,
+  .detail {
+    padding: 0.7rem 0.9rem;
+    border-radius: 10px;
+    background: var(--chip);
+  }
+  .switch {
+    display: flex;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .switch input {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--accent);
+  }
+  .switch b {
+    display: block;
+    font-size: 0.95rem;
+  }
+  .detail {
+    /* Tall enough for the longest reason, so the page doesn't jump */
+    min-height: 5.2rem;
+  }
+  .detail .name {
+    font-weight: 700;
+  }
+
+  @media (max-width: 640px) {
+    .wide-only {
+      display: none;
+    }
+    .zone span {
+      left: 0.2rem;
+      font-size: 0.72rem;
+    }
+    .message {
+      min-height: 3.3em;
+    }
+    .controls {
+      grid-template-columns: 1fr;
+    }
+    .detail {
+      min-height: 8.4rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .zone,
+    .lane .dot {
+      transition: none;
+    }
+  }
+</style>
