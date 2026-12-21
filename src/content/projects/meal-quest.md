@@ -59,16 +59,42 @@ screenshots:
     height: 1298
     alt: Meal Quest dashboard on a phone
     caption: The same dashboard on a phone.
+story:
+  - title: Advice before the meal
+    text: >-
+      Most nutrition apps ask you to log what you already ate. Meal Quest looks at your day
+      ahead instead, and messages you on WhatsApp before you get hungry.
+    points:
+      - title: Reads your calendar
+        text: It works out where you'll be from Google Calendar, like an airport, a hotel or a dining hall.
+      - title: Finds real food nearby
+        text: Google Places supplies the actual options around you.
+    shots: [/screenshots/meal-quest/title.webp]
+    beside: true
+  - title: Pick the class that fits your life
+    text: >-
+      A frequent flyer and someone who cooks at home need different advice. Your class
+      picks the playbook the coach uses.
+    shots: [/screenshots/meal-quest/choose-class.webp]
+    beside: true
+  - title: Sage turns a schedule into one meal
+    text: >-
+      Sage, the AI coach, gives one specific suggestion instead of a list of rules. Here it
+      plans around a flight.
+    shots: [/screenshots/meal-quest/sage-coach.webp]
+  - title: Healthy habits become quests
+    text: >-
+      The day's plan, the quests and the rewards share one retro pixel-art dashboard.
+    points:
+      - title: Weekly quests
+        text: Finishing one earns XP and badges.
+      - title: Done, Later or Skip
+        text: I built the same three replies for WhatsApp, so you can check off a quest by answering the message.
+    shots: [/screenshots/meal-quest/dashboard.webp]
+  - title: It fits in your pocket
+    text: The same dashboard on a phone, with your character's stats first and today's plan below.
+    shots: [/screenshots/meal-quest/mobile-dashboard.webp]
 ---
-
-## What it does
-
-Most nutrition apps ask you to log what you already ate. Meal Quest looks at your
-day ahead instead. It reads your Google Calendar, works out where you'll be
-(an airport, a hotel, a dining hall), finds real options nearby with Google
-Places, and messages you on WhatsApp before you get hungry. Healthy habits become
-weekly quests with XP and badges, and you can check one off by replying to the
-message.
 
 ## My part
 

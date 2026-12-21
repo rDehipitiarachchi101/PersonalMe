@@ -56,6 +56,8 @@ const projects = defineCollection({
           text: z.string(),
           points: z.array(z.object({ title: z.string(), text: z.string() })).default([]),
           shots: z.array(z.string()).min(1).max(2),
+          // Put a wide shot beside the text too, if it's still readable at half size.
+          beside: z.boolean().default(false),
         }),
       )
       .default([]),

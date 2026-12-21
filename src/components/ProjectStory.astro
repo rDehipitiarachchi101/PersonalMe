@@ -20,7 +20,7 @@ const chapters = story.map((chapter) => {
     if (!shot) throw new Error(`Story chapter "${chapter.title}" uses an unlisted shot: ${src}`);
     return shot;
   });
-  const wide = shots.reduce((sum, s) => sum + s.width / s.height, 0) > 1.2;
+  const wide = !chapter.beside && shots.reduce((sum, s) => sum + s.width / s.height, 0) > 1.2;
   // Only side-by-side chapters take turns, so wide ones don't break the rhythm
   return { ...chapter, shots, wide, flip: !wide && side++ % 2 === 1 };
 });
