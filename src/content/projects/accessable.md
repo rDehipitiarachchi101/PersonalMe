@@ -33,53 +33,82 @@ stats:
     label: Overall Best App, Fall 2026 Demo
 panelColor: '#a9c9ca'
 screenshots:
+  - src: /screenshots/accessable/demo-walk.webp
+    card: true
+    width: 699
+    height: 681
+    alt: Someone seen from behind walking through campus with AccessAble open on their phone, next to the phone's screen saying to turn right in about 75 feet
+    caption: A test walk on campus, from our Demo Day video.
+  - src: /screenshots/accessable/best-app-card.webp
+    card: true
+    width: 1096
+    height: 670
+    alt: Thirteen members of the AccessAble team on stage, in front of a screen showing the words Best App and the AccessAble logo
+    caption: 'The team after winning Overall Best App. Photo: GT iOS Club.'
+  - src: /screenshots/accessable/demo-person-ahead.webp
+    width: 327
+    height: 701
+    alt: AccessAble's camera view with a red box around someone at the right edge and the message Person ahead. One step left.
+    caption: A person detected during a walk, from our Demo Day video.
   - src: /screenshots/accessable/priorities.webp
     width: 600
     height: 1304
     alt: AccessAble settings listing what the app mentions first (hazards, navigation, people, signs, landmarks) and which announcements are spoken automatically
     caption: 'Announcement priorities (my feature): what the app says first, and what it says only when asked.'
   - src: /screenshots/accessable/nfc-tag.webp
-    card: true
     width: 600
     height: 1304
     alt: AccessAble home screen after scanning an NFC tag, showing the tag label Elevator under the Scan Tag button
     caption: 'NFC tags (my feature): a scanned sticker on an elevator is read out loud.'
   - src: /screenshots/accessable/voice-commands.webp
-    card: true
     width: 600
     height: 1304
     alt: AccessAble voice commands sheet with Repeat warning, Describe surroundings and Describe location
     caption: Voice commands, so the app works without looking at the screen.
-  - src: /screenshots/accessable/search.webp
-    width: 600
-    height: 1304
-    alt: AccessAble destination search with place categories and saved locations
-    caption: Destination search, built by the wider team.
+story:
+  - title: A warning before the cane gets there
+    text: >-
+      A cane finds what's on the ground right in front of you, but it can't warn you about
+      a curb a few metres ahead, a crowd forming at a corner, or a bike coming toward you.
+      AccessAble uses the iPhone's camera and depth sensors to notice these early and say
+      them out loud.
+    shots: [/screenshots/accessable/demo-walk.webp]
+  - title: Seeing the scene
+    text: >-
+      Here the app has spotted someone at the edge of the frame. I built several of the
+      detectors behind warnings like this.
+    points:
+      - title: Floor detection
+        text: Finds the walking surface in a 3D point cloud by fitting a plane with RANSAC, even with clutter in the frame.
+      - title: Obstacles by shape, not by name
+        text: Clusters the points that rise above the floor in the user's path, so it flags objects the detector can't recognize.
+      - title: Curbs, steps and drop-offs
+        text: Reads the height of the ground ahead and classifies sudden changes.
+      - title: People
+        text: Detects people in the camera view.
+    shots: [/screenshots/accessable/demo-person-ahead.webp]
+  - title: Deciding what to say
+    text: >-
+      Announcing every person in view is correct, and useless on a busy street. Choosing
+      what to leave out is part of the feature.
+    points:
+      - title: Crowds, not lists
+        text: Groups nearby people into one "crowd ahead" announcement with its direction and distance.
+      - title: Announcement priorities
+        text: The user's preferences decide what comes first, and what is spoken automatically or only on request.
+    shots: [/screenshots/accessable/priorities.webp]
+  - title: Working without looking
+    text: >-
+      I built the NFC tags: the app reads stickers on doors, elevators and signs and speaks
+      what they say. Voice commands can repeat a warning or describe the surroundings.
+    shots: [/screenshots/accessable/nfc-tag.webp, /screenshots/accessable/voice-commands.webp]
 # video: /videos/accessable.mp4   (add the team demo recording)
 ---
-
-## The problem
-
-A cane finds what's on the ground right in front of you, but it can't warn you about
-a curb a few metres ahead, a crowd forming at a corner, or a bike coming toward you.
-AccessAble uses the iPhone's camera and depth sensors to notice these early and say
-them out loud.
 
 ## What I built
 
 Each feature started as a task with a written spec. I built it on its own branch
 and opened a pull request into the computer vision branch for the subteam to review.
-
-**Seeing the scene**
-
-- **Floor detection:** finds the walking surface in a 3D point cloud by fitting a
-  plane with RANSAC, so the floor can be found even with clutter in the frame.
-- **Obstacles by shape, not by name:** flags anything that rises above the floor
-  inside the user's walking path by clustering points, even objects the object
-  detector can't recognize.
-- **Curbs, steps and drop-offs:** reads the height of the ground ahead and
-  classifies sudden changes as a step up, a step down or a drop-off.
-- **People detection.**
 
 **Making it work in the real world**
 
@@ -92,16 +121,6 @@ and opened a pull request into the computer vision branch for the subteam to rev
 - **Guidance that keeps working:** keeps the screen awake during navigation,
   recovers the camera session after interruptions, and tells the user whenever
   camera guidance stops.
-
-**Deciding what to say**
-
-- **Crowds, not lists:** groups nearby people into one "crowd ahead" announcement
-  with its direction and distance, instead of describing each person.
-- **Announcement priorities:** connected the user's preferences to how obstacle
-  warnings, navigation instructions and scene descriptions are prioritized, and
-  whether each is spoken automatically or only on request.
-- **NFC tags:** reads NFC stickers on doors, elevators and signs and speaks what
-  they say.
 
 ## How I worked
 
@@ -119,8 +138,9 @@ I also used it for debugging.
 
 We finished AccessAble in December 2026, and it won **Overall Best App** at the
 iOS Club's Fall 2026 Demo, voted on by former Apple engineers and club alumni.
-We tested it by simulating the experience ourselves, not yet with blind or
-low-vision users.
+The team tested it with a low-vision worker at Georgia Tech's Center for Inclusive
+Design & Innovation (CIDI), who received the design well. We also simulated the
+experience ourselves.
 
 <figure>
   <img src="/screenshots/accessable/best-app.webp" width="1132" height="683" loading="lazy" decoding="async" alt="Thirteen members of the AccessAble team on stage, in front of a screen showing the words Best App and the AccessAble logo" />
@@ -152,8 +172,7 @@ other's pull requests kept those agreements from drifting.
   such as mock point clouds and height profiles. Next, I'd record real walks with
   measured distances and report how accurate the distances and warnings are, not
   just that they work.
-- **Test with blind and low-vision users early.** We tested by simulating the
-  experience ourselves, which can't tell us whether a warning comes too late, is
-  worded confusingly, or is just noise. I'd bring in blind and low-vision testers
-  early in development, so they shape which features we build and how the app
-  talks, not only check the result at the end.
+- **Test with more blind and low-vision users, all the way through.** One tester at CIDI
+  is a start, and simulating the experience ourselves can't tell us whether a warning
+  comes too late, is worded confusingly, or is just noise. I'd bring in several testers
+  from the start, so they shape which features we build and how the app talks.

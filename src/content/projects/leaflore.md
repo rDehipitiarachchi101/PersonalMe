@@ -54,14 +54,45 @@ screenshots:
     height: 1000
     alt: Leaf & Lore login page with log in and sign up tabs and a link to a demo garden, over soft leaf shadows
     caption: Accounts, plus a demo garden that needs no sign-up.
+story:
+  - title: A habit you can see
+    text: >-
+      Most reading trackers are a list of books and a progress bar. In Leaf & Lore, you log
+      a reading session with a short reflection, and a leaf grows. Shown here with sample
+      data.
+    points:
+      - title: One leaf per session
+        text: Meet your daily goal and the leaf is full and bright. Read less and it's smaller and paler.
+      - title: A sunflower's spiral
+        text: Leaves follow the golden angle, so they stay evenly spaced as the cluster grows.
+    shots: [/screenshots/leaflore/garden-light.webp]
+  - title: Old leaves never shrink
+    text: >-
+      Every session keeps a copy of that day's goal, set by the server, next to its pages
+      and its reflection.
+    points:
+      - title: Why
+        text: Raising my goal later shouldn't shrink leaves I already grew.
+      - title: Trade-off
+        text: The same number is stored many times.
+    shots: [/screenshots/leaflore/phone.webp]
+  - title: Accounts, and a demo without one
+    text: >-
+      Logins are stored in PostgreSQL, and the browser holds only a cookie, instead of a
+      self-contained token. The demo garden needs no sign-up.
+    points:
+      - title: Why
+        text: Access can be cut off right away. A token usually keeps working until it expires.
+      - title: Trade-off
+        text: Signed-in requests need a database lookup, and cookies need protection against forged requests (CSRF).
+    shots: [/screenshots/leaflore/login.webp]
+  - title: The same garden at night
+    text: The dark theme keeps the textured leaves, the driftwood twigs and the blue glass cord.
+    shots: [/screenshots/leaflore/garden-dark.webp]
 # video: /videos/leaflore.mp4
 ---
 
-## Overview
-
-Most reading trackers are a list of books and a progress bar. In Leaf & Lore, you log
-a reading session with a short reflection, and a leaf grows. Meet your daily goal and
-the leaf is full and bright. Read less and it's smaller and paler.
+## How it's built
 
 | Part     | What it does                                                             |
 | -------- | ------------------------------------------------------------------------ |
@@ -107,7 +138,7 @@ save it in PostgreSQL, read it back and draw its leaf.
 A browser-only version to try out the idea. I started over with a server so my reading
 could sync across devices, and to get backend experience.
 
-## Design decisions
+## More design decisions
 
 ### Store facts, compute pictures
 
@@ -116,25 +147,11 @@ could sync across devices, and to get backend experience.
 - **Why:** the picture can't disagree with the data.
 - **Trade-off:** the cluster is recalculated each time the page loads.
 
-### Save the daily goal with each session
-
-- **Decision:** every session keeps a copy of that day's goal, set by the server.
-- **Why:** raising my goal later shouldn't shrink leaves I already grew.
-- **Trade-off:** the same number is stored many times.
-
 ### One current book, enforced by the database
 
 - **Decision:** a partial unique index allows one "currently reading" book per reader.
 - **Why:** it discourages book hopping, and a bug in the API can't break the rule.
 - **Trade-off:** people who read several books at once have to pause the others.
-
-### Server-side login sessions instead of tokens
-
-- **Decision:** logins are stored in PostgreSQL, and the browser holds only a cookie.
-- **Why:** access can be cut off right away. A self-contained token usually keeps
-  working until it expires.
-- **Trade-off:** signed-in requests need a database lookup, and cookies need protection
-  against forged requests (CSRF).
 
 ### One small server
 

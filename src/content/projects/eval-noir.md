@@ -59,20 +59,47 @@ screenshots:
     height: 1000
     alt: The Ratchet Foundry panel beside the 3D city, with a bar chart of escaped incidents that peaks at 27 in week 2 and stays between 6 and 9 from week 3 on
     caption: 'The Ratchet Foundry after nine simulated weeks, with each failure guarded against as it was found.'
+story:
+  - title: A city that teaches testing
+    text: >-
+      An AI agent can sound right and still be wrong, so teams test agents with evals. Each
+      landmark in this rainy Art Deco city holds a lesson. Click one, and the camera flies
+      to it.
+    points:
+      - title: Closed evals
+        text: Checks written in code. The same input always gets the same verdict, so they can run on every commit.
+      - title: Open evals
+        text: A judge, often another AI model, scores work that has no single right answer.
+    shots: [/screenshots/eval-noir/overview.webp]
+  - title: 'The Workshop: build a full set of evals'
+    text: >-
+      The most hands-on district. Shown here is the app's built-in reference solution for
+      step 3, a grader tested on 12 labeled runs.
+    points:
+      - title: What you do
+        text: Choose success criteria, pick test cases, write two graders in JavaScript, label 12 answers and tune a judge until it agrees with you.
+      - title: What you get
+        text: Results on 40 simulated agent runs, and the files you would commit, including a GitHub Actions workflow.
+    shots: [/screenshots/eval-noir/workshop.webp]
+  - title: 'The Eval Lab: break an agent on purpose'
+    text: >-
+      Pick one of three agents, break it in one of five ways, and see which checks notice.
+      Here the agent made up a command flag. All four closed checks pass, and only the
+      simulated grounding judge catches it.
+    shots: [/screenshots/eval-noir/eval-lab.webp]
+  - title: 'The Ratchet Foundry: keep what you learn'
+    text: >-
+      A 12-week simulation that turns newly found failures into cheap, lasting checks.
+      This is week nine, with each failure guarded against as it was found.
+    shots: [/screenshots/eval-noir/foundry.webp]
+  - title: Five days apart
+    text: >-
+      The first version, on December 5, had four districts. By December 10 it had a fifth,
+      plus roads, traffic, street lamps, neon signs and rain.
+    shots: [/screenshots/eval-noir/overview-dec-5.webp, /screenshots/eval-noir/overview-dec-10.webp]
 ---
 
-## Overview
-
-An AI agent can sound right and still be wrong, so teams test agents with evals. Eval
-Noir teaches the two main kinds and how to use them together:
-
-- **Closed evals** are checks written in code. The same input always gets the same
-  verdict, so they can run on every commit.
-- **Open evals** use a judge, often another AI model, to score work that has no single
-  right answer. They can find problems nobody wrote a check for.
-
-The lessons are set in a rainy Art Deco city. Click a landmark and the camera flies to
-it and opens that district's lesson.
+## What's real and what's simulated
 
 **The agents and AI judges are simulated.** The app never calls a real model. Agent runs
 are written into the code, and judge scores come from a formula with some noise added.
@@ -86,12 +113,6 @@ are written into the code, and judge scores come from a formula with some noise 
 | III. The Eval Lab      | Break one of three agents in one of five ways, and see which checks notice.          |
 | IV. The Tribunal       | Judge 13 cases: closed eval, open eval, or both?                                     |
 | V. The Ratchet Foundry | Run a 12-week simulation that turns newly found failures into cheap, lasting checks. |
-
-The Workshop is the most hands-on part. You choose success criteria, pick test cases,
-write two graders in JavaScript, label 12 answers and tune a judge until it agrees with
-you. Then you run everything on 40 simulated agent runs and decide what to do about each
-kind of failure. At the end, the app generates the files you would commit, including a
-GitHub Actions workflow.
 
 ## How it works
 

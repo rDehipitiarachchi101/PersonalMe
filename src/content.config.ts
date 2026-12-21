@@ -47,7 +47,19 @@ const projects = defineCollection({
       )
       .max(6)
       .default([]),
-    // The homepage panel behind the screenshots: a muted color from the app itself.
+    // Optional chapters that replace the screenshot row: a few lines of text beside
+    // the screenshots they're about, listed by their src from the list above.
+    story: z
+      .array(
+        z.object({
+          title: z.string(),
+          text: z.string(),
+          points: z.array(z.object({ title: z.string(), text: z.string() })).default([]),
+          shots: z.array(z.string()).min(1).max(2),
+        }),
+      )
+      .default([]),
+    // The panel behind the screenshots: a muted color from the app itself.
     panelColor: z
       .string()
       .regex(/^#[0-9a-f]{6}$/, 'Use a six-digit hex color, e.g. #c9d1b8')

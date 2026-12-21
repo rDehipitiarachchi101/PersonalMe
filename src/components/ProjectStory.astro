@@ -1,0 +1,182 @@
+---
+// The project's story: each chapter pairs a few lines of text with the screenshot
+// it's about. Phone-shaped shots sit beside the text and switch sides as you scroll;
+// wide shots take the full width, with the text underneath.
+import type { CollectionEntry } from 'astro:content';
+
+type Data = CollectionEntry<'projects'>['data'];
+interface Props {
+  story: Data['story'];
+  screenshots: Data['screenshots'];
+  panelColor?: Data['panelColor'];
+}
+const { story, screenshots, panelColor } = Astro.props;
+
+let side = 0;
+const chapters = story.map((chapter) => {
+  const shots = chapter.shots.map((src) => {
+    const shot = screenshots.find((s) => s.src === src);
+    // Fail the build instead of leaving a hole in the page
+    if (!shot) throw new Error(`Story chapter "${chapter.title}" uses an unlisted shot: ${src}`);
+    return shot;
+  });
+  const wide = shots.reduce((sum, s) => sum + s.width / s.height, 0) > 1.2;
+  // Only side-by-side chapters take turns, so wide ones don't break the rhythm
+  return { ...chapter, shots, wide, flip: !wide && side++ % 2 === 1 };
+});
+---
+
+<div class="story" style={panelColor && `--panel-color: ${panelColor}`}>
+  {chapters.map((chapter) => (
+    <section class:list={['chapter', { wide: chapter.wide, flip: chapter.flip }]}>
+      <div class="shots">
+        {chapter.shots.map((shot) => (
+          <figure style={`--ratio: ${shot.width / shot.height}`}>
+            <img
+              src={shot.src}
+              alt={shot.alt}
+              width={shot.width}
+              height={shot.height}
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        ))}
+      </div>
+      <div class="text">
+        <div>
+          <h2>{chapter.title}</h2>
+          <p>{chapter.text}</p>
+        </div>
+        {chapter.points.length > 0 && (
+          <dl>
+            {chapter.points.map((point) => (
+              <div>
+                <dt>{point.title}</dt>
+                <dd>{point.text}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </section>
+  ))}
+</div>
+
+<style>
+  .story {
+    display: grid;
+    gap: clamp(2.5rem, 7vw, 4.5rem);
+    margin: 2.5rem 0 0;
+  }
+  .chapter {
+    display: grid;
+    gap: 1.25rem clamp(1.5rem, 4vw, 2.75rem);
+  }
+  .shots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(0.75rem, 3vw, 1.5rem);
+    box-sizing: border-box;
+    padding: clamp(1rem, 4vw, 2rem);
+    border-radius: 14px;
+    background: var(--panel-color, var(--panel));
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .shots figure {
+    /* Growing by each image's shape keeps a pair the same height */
+    flex: var(--ratio) 1 0;
+    min-width: 0;
+    max-width: calc(520px * var(--ratio));
+    margin: 0;
+  }
+  .wide .shots figure {
+    max-width: none;
+  }
+  .shots img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    box-shadow:
+      0 2px 6px rgb(0 0 0 / 0.18),
+      0 14px 32px rgb(0 0 0 / 0.24);
+  }
+  .text {
+    display: grid;
+    gap: 1.1rem;
+    align-content: center;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+    line-height: 1.25;
+  }
+  p {
+    margin: 0.5rem 0 0;
+  }
+  dl {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+  }
+  dl div {
+    padding: 0.7rem 0.9rem;
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  dt {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0.1rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  @media (min-width: 720px) {
+    .chapter:not(.wide) {
+      grid-template-columns: 1fr 1fr;
+    }
+    .flip .shots {
+      order: 1;
+    }
+    .wide .text:has(dl) {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(1.5rem, 4vw, 2.75rem);
+      align-content: start;
+    }
+  }
+
+  /* At night a bright panel would glare: same hue, much darker, with dimmed shots */
+  :global([data-theme='dark']) .shots {
+    background: color-mix(in srgb, var(--panel-color, var(--panel)) 30%, #1e1b32);
+  }
+  @supports (color: oklch(from red l c h)) {
+    :global([data-theme='dark']) .shots {
+      background: oklch(from var(--panel-color, var(--panel)) min(l, 0.32) c h);
+    }
+  }
+  :global([data-theme='dark']) .shots img {
+    filter: brightness(0.88);
+  }
+
+  /* Shots rise into place as they scroll in; browsers without this just show them */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .shots img {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0.35;
+      transform: translateY(28px);
+    }
+  }
+</style>
