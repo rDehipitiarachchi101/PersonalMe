@@ -15,6 +15,8 @@ export const gains = [0, 0.01, GAIN, 0.2, 1];
 // Left over after calibration. Far more than the real sensor, so the drift shows in seconds.
 const DRIFT = 0.9; // degrees per second
 const BUMP_SECONDS = 0.7;
+export const STRIDES = 1.7; // the horse's steps per second
+const STRIDE = 2 * Math.PI * STRIDES;
 
 export interface Reading {
   /** The rider's real lean. All angles are in degrees, positive to the rider's right. */
@@ -57,8 +59,8 @@ export class LeanSensor {
     // Acceleration from the horse, in g: a gentle walk, plus a jolt that dies away
     const since = t - this.#bumpAt;
     const jolt = since < BUMP_SECONDS ? Math.exp(-4 * since) : 0;
-    const side = 0.05 * Math.sin(5.3 * t) + jolt * 0.75 * Math.sin(34 * since);
-    const up = 0.06 * Math.sin(10.6 * t) + jolt * 0.9 * Math.cos(27 * since);
+    const side = 0.05 * Math.sin((STRIDE / 2) * t) + jolt * 0.75 * Math.sin(34 * since);
+    const up = 0.06 * Math.sin(STRIDE * t) + jolt * 0.9 * Math.cos(27 * since);
 
     // What the sensor on the rider's back would measure
     const angle = this.#lean * RAD;
@@ -77,7 +79,7 @@ export class LeanSensor {
       accel: Math.atan2(ay, az) / RAD,
       filter: Math.atan2(2 * (q0 * q1 + q2 * q3), 1 - 2 * (q1 * q1 + q2 * q2)) / RAD,
       ignored,
-      bounce: Math.sin(10.6 * t) * 0.25 + jolt * Math.cos(27 * since),
+      bounce: Math.sin(STRIDE * t) * 0.25 + jolt * Math.cos(27 * since),
     };
   }
 

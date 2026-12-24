@@ -1,0 +1,281 @@
+---
+// A 10-second loop for the Wireless Lean Sensor's card: the rider leans back and forth while the
+// readings are drawn like a heart monitor. Everything is worked out here when the site is built,
+// from the same simulation as the project page's demo, so the card needs no JavaScript.
+import RiderScene from './RiderScene.astro';
+import { LeanSensor, RATE, STRIDES, type Reading } from '../data/leanSensor';
+
+const SECONDS = 10;
+const STILL = 0.3; // the part of the loop shown when motion is turned off
+const bumps = [3.4, 7.9];
+
+const sensor = new LeanSensor();
+const ride: Reading[] = [];
+// Two times around: the first settles in, so the second ends exactly where it began
+for (let i = 0; i < 2 * SECONDS * RATE; i++) {
+  const t = (i / RATE) % SECONDS;
+  sensor.target = 27 * Math.sin((2 * Math.PI * t) / 5);
+  if (bumps.some((at) => Math.round(at * RATE) === i % (SECONDS * RATE))) sensor.bump();
+  ride.push(sensor.step());
+}
+const loop = ride.slice(SECONDS * RATE);
+const drifted = loop[0].gyro - loop[0].lean; // the gyroscope starts each loop freshly calibrated
+
+const W = 500;
+const H = 250;
+const y = (degrees: number) => H / 2 - (degrees / 45) * (H / 2 - 6);
+const line = (value: (r: Reading) => number) =>
+  'M' +
+  loop
+    .filter((_, i) => i % 4 === 0)
+    .map((r, i) => `${((i * 4 * W) / loop.length).toFixed(1)} ${y(value(r)).toFixed(1)}`)
+    .join('L');
+const lines = [
+  { id: 'accel', name: 'Accelerometer', d: line((r) => r.accel) },
+  { id: 'gyro', name: 'Gyroscope', d: line((r) => r.gyro - drifted) },
+  { id: 'filter', name: 'Filtered', d: line((r) => r.filter) },
+];
+
+const frames = (count: number, css: (r: Reading) => string) =>
+  Array.from({ length: count + 1 }, (_, i) => {
+    const reading = loop[Math.round((i / count) * loop.length) % loop.length];
+    return `${+((i / count) * 100).toFixed(2)}%{${css(reading)}}`;
+  }).join('');
+// The jolts only: the steady walk is its own short animation below
+const jolt = [0, ...bumps.flatMap((at) => [0, 1, 2, 3, 4, 5, 6].map((n) => at + n * 0.1)), SECONDS]
+  .map((t) => {
+    const since = t - (bumps.findLast((at) => t >= at) ?? -9);
+    const up = since < 0.55 ? -7 * Math.exp(-4 * since) * Math.cos(27 * since) : 0;
+    return `${+((t / SECONDS) * 100).toFixed(2)}%{transform:translateY(${up.toFixed(1)}px)}`;
+  })
+  .join('');
+const css =
+  `@keyframes loop-lean{${frames(50, (r) => `transform:rotate(${r.lean.toFixed(1)}deg)`)}}` +
+  `@keyframes loop-jolt{${jolt}}`;
+const still = loop[STILL * loop.length].lean.toFixed(1);
+---
+
+<div
+  class="loop"
+  style={`--seconds: ${SECONDS}s; --stride: ${1 / STRIDES}s; --still: ${STILL * 100}%; --lean: ${still}deg`}
+>
+  <style is:inline set:html={css}></style>
+  <div class="scene">
+    <RiderScene />
+  </div>
+  <div class="graph">
+    <div class="plot">
+      {
+        /* The last pass stays faintly visible until the new one is drawn over it */
+        ['old', 'new'].map((pass) => (
+          <svg class={pass} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+            {lines.map((l) => (
+              <path class={l.id} d={l.d} />
+            ))}
+          </svg>
+        ))
+      }
+      <span class="sweep"></span>
+    </div>
+    <p class="key">
+      {lines.toReversed().map((l) => (
+        <span>
+          <i class={l.id} />
+          {l.name}
+        </span>
+      ))}
+      <span class="note">Simulated ride</span>
+    </p>
+  </div>
+</div>
+
+<style>
+  .loop {
+    --filter: #9b2f7a;
+    --gyro: #2f62c9;
+    --accel: #c77412;
+    display: flex;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    width: 100%;
+  }
+  :global([data-theme='dark']) .loop {
+    --filter: #d466ae;
+    --gyro: #5b8def;
+    --accel: #c98a2b;
+  }
+  .scene,
+  .graph {
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow:
+      0 2px 6px rgb(0 0 0 / 0.18),
+      0 14px 32px rgb(0 0 0 / 0.24);
+  }
+  .scene {
+    flex: none;
+    width: 38%;
+  }
+  .graph {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--chip);
+  }
+  .plot {
+    position: relative;
+    flex: 1;
+    background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat;
+  }
+
+  .graph svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  path {
+    fill: none;
+    stroke: var(--accel);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  path.gyro {
+    stroke: var(--gyro);
+  }
+  path.filter {
+    stroke: var(--filter);
+    stroke-width: 3.5;
+  }
+
+  .new {
+    animation: draw var(--seconds) linear infinite;
+  }
+  .old {
+    opacity: 0.22;
+    animation: wipe var(--seconds) linear infinite;
+  }
+  .sweep {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--ink);
+    opacity: 0.45;
+    animation: sweep var(--seconds) linear infinite;
+  }
+  @keyframes draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes wipe {
+    from {
+      clip-path: inset(0 0 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  @keyframes sweep {
+    from {
+      left: 0;
+    }
+    to {
+      left: 100%;
+    }
+  }
+
+  .scene :global([data-rider]) {
+    transform-origin: 120px 142px;
+    animation: loop-lean var(--seconds) linear infinite;
+  }
+  .scene :global([data-body]) {
+    animation:
+      loop-jolt var(--seconds) linear infinite,
+      walk calc(var(--stride) / 2) ease-in-out infinite alternate;
+  }
+  @keyframes walk {
+    from {
+      translate: 0 1.75px;
+    }
+    to {
+      translate: 0 -1.75px;
+    }
+  }
+
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: 0;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .key i {
+    width: 1rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accel);
+  }
+  .key .gyro {
+    background: var(--gyro);
+  }
+  .key .filter {
+    height: 5px;
+    background: var(--filter);
+  }
+  .note {
+    margin-left: auto;
+    color: var(--muted);
+  }
+
+  @media (max-width: 760px) {
+    .loop {
+      flex-direction: column;
+      align-items: center;
+    }
+    .scene {
+      width: min(100%, 13rem);
+    }
+    .graph {
+      flex: none;
+      width: 100%;
+      height: 14rem;
+    }
+    .key {
+      gap: 0 0.8rem;
+      padding: 0.5rem 0.6rem;
+      font-size: 0.75rem;
+    }
+  }
+
+  /* Holds one moment still instead */
+  @media (prefers-reduced-motion: reduce) {
+    .new,
+    .old,
+    .sweep,
+    .scene :global(:is([data-rider], [data-body])) {
+      animation: none;
+    }
+    .old {
+      display: none;
+    }
+    .sweep {
+      left: var(--still);
+    }
+    .scene :global([data-rider]) {
+      transform: rotate(var(--lean));
+    }
+  }
+</style>
