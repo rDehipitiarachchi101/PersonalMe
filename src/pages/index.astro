@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import BeachScene from '../components/BeachScene.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ExperienceSection from '../components/ExperienceSection.astro';
+import OpenSourceSection from '../components/OpenSourceSection.astro';
 import SkillsSection from '../components/SkillsSection.astro';
 import BackToTop from '../components/BackToTop.astro';
 import ContactForm from '../components/ContactForm.astro';
@@ -32,6 +33,7 @@ const projects = await getSortedProjects();
         </div>
       </section>
 
+      <OpenSourceSection />
       <SkillsSection />
       <ContactForm />
     </div>
