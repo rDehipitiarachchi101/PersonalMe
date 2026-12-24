@@ -25,6 +25,10 @@ export const openSource: Contribution[] = [
     stars: '470+',
     status: 'PR open',
     notes: [
+      {
+        label: 'Why SheetAble',
+        text: 'I use it myself, and I want to contribute to projects I care about.',
+      },
       { label: 'The bug', text: 'Renaming a sheet froze the app.' },
       {
         label: 'What I found',
