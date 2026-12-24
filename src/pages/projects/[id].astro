@@ -10,6 +10,7 @@ import ProjectNav from '../../components/ProjectNav.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
 import ProjectStory from '../../components/ProjectStory.astro';
 import RequestTrace from '../../components/RequestTrace.astro';
+import StreetWalkDemo from '../../components/StreetWalkDemo.astro';
 import { site } from '../../data/site';
 import { traces } from '../../data/traces';
 import { getSortedProjects } from '../../lib/projects';
@@ -194,6 +195,7 @@ function youtubeEmbed(link: string) {
       {trace && <RequestTrace trace={trace} />}
       {project.id === 'eval-noir' && <JudgeTuner />}
       {project.id === 'capsule-lean-sensor' && <LeanSensorDemo />}
+      {project.id === 'accessable' && <StreetWalkDemo />}
 
       <div class="prose">
         <Content />

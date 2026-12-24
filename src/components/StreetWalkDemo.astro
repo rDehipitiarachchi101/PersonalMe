@@ -1,0 +1,879 @@
+---
+// "Walk the block": a street seen from above, where AccessAble's rules decide what's worth saying.
+// Visitors put people and things in the way, or hide the street and steer by the warnings alone.
+// The rules and the walk are in src/data/streetWalk.ts.
+import { HALF_WIDTH, ROAD } from '../data/streetWalk';
+
+const M = 40; // drawing units per metre
+const left = 130 - HALF_WIDTH * M;
+const width = 2 * HALF_WIDTH * M;
+---
+
+<section class="demo" aria-labelledby="walk-title">
+  <h2 id="walk-title">Walk the block</h2>
+  <p class="intro">
+    Someone is walking with AccessAble. Put people and things in their way and see what the app
+    says, and what it leaves out.
+  </p>
+  <street-walk>
+    <p class="fallback">
+      Turn on JavaScript to try it here. On this street the app gives about seven short warnings.
+      Naming everything the camera sees would take about forty, and the ones that matter would come
+      too late.
+    </p>
+    <div class="live">
+      <div class="view">
+        <svg
+          viewBox="0 0 260 400"
+          role="img"
+          aria-label="A street from above: someone with a white cane walks up the sidewalk past people, boxes, a road and a cyclist"
+        >
+          <rect class="building" width={left} height="400"></rect>
+          <rect class="road" x={left + width} width={260 - left - width} height="400"></rect>
+          <rect class="walk" x={left} width={width} height="400"></rect>
+          <g data-ground>
+            <g class="joints" data-joints></g>
+            <g data-road>
+              <rect class="road" width="260" height={(ROAD.end - ROAD.start) * M}></rect>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <rect class="stripe" x={left + 6 + i * 32} y="10" width="18" height="220" />
+              ))}
+              <path class="curb" d={`M${left} 0 h${width} M${left} 240 h${width}`}></path>
+            </g>
+          </g>
+          <path class="sight" d="M130 320 L-53.5 58 A320 320 0 0 1 313.5 58 Z"></path>
+          <g data-crowds></g>
+          <g data-things></g>
+          <g class="walker" data-walker>
+            <path class="cane" d="M7 -4 L4 -34" data-cane></path>
+            <path class="skin" d="M-10 -1V-8M9 -1L7 -9"></path>
+            <ellipse class="coat" rx="14" ry="7"></ellipse>
+            <circle class="face" cy="-3" r="5.5"></circle>
+            <circle class="hair" cy="0.5" r="6"></circle>
+          </g>
+        </svg>
+        <div class="dark" data-dark>
+          <p>Street hidden. Steer by the warnings.</p>
+        </div>
+      </div>
+
+      <div class="side">
+        <p class="now" data-now>
+          Press Start.
+        </p>
+        <div class="buttons">
+          <button type="button" class="main" data-do="play">
+            Start
+          </button>
+          <button type="button" data-do="sound">
+            Sound: off
+          </button>
+          <button type="button" data-do="reset">
+            Start over
+          </button>
+        </div>
+
+        <fieldset>
+          <legend>What the app says</legend>
+          <label>
+            <input type="radio" name="walk-says" value="said" checked data-says />
+            <span>
+              <b>What matters</b> The app's rules
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="walk-says" value="named" data-says />
+            <span>
+              <b>Everything it sees</b> No rules
+            </span>
+          </label>
+        </fieldset>
+        <dl class="counts">
+          <div>
+            <dt>What matters</dt>
+            <dd>
+              <strong data-count="said">0</strong> said
+            </dd>
+          </div>
+          <div>
+            <dt>Everything</dt>
+            <dd>
+              <strong data-count="named">0</strong> said, <strong data-count="waiting">0</strong>{' '}
+              still waiting
+            </dd>
+          </div>
+        </dl>
+
+        <div class="group" role="group" aria-labelledby="walk-add">
+          <p id="walk-add" class="label">
+            Put in the way <span>or drag what's there</span>
+          </p>
+          <div class="buttons">
+            <button type="button" data-add="person">
+              Person
+            </button>
+            <button type="button" data-add="crowd">
+              Crowd
+            </button>
+            <button type="button" data-add="bicycle">
+              Cyclist
+            </button>
+            <button type="button" data-add="obstacle">
+              Box
+            </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <button type="button" data-do="hide">
+            Hide the street and steer
+          </button>
+          <div class="steer" data-steer hidden>
+            <button type="button" data-step="left">
+              ← Step left
+            </button>
+            <button type="button" data-step="right">
+              Step right →
+            </button>
+            <p>
+              The arrow keys work too. This shows how the app guides, not what it's like to be
+              blind.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="log">
+        <p class="label" id="walk-log">
+          Said so far
+        </p>
+        <ol data-log role="log" aria-labelledby="walk-log" tabindex="0"></ol>
+      </div>
+    </div>
+  </street-walk>
+  <p class="credit">
+    The street is simulated, and so is the camera. The rules, distances and most of the wording come
+    from <a href="https://github.com/gtiosclub/accessable">the app's code</a>. I built the crowd
+    grouping, the approach warnings and the step detection. Teammates built the obstacle warnings,
+    the way round them and the limit on how often it speaks.
+  </p>
+</section>
+
+<script>
+  import {
+    HALF_WIDTH,
+    RADIUS,
+    ROAD,
+    STEP,
+    StreetWalk,
+    sayingTime,
+    type Kind,
+    type Said,
+    type Thing,
+  } from '../data/streetWalk';
+
+  const M = 40;
+  const FEET = 320; // where the walker is, down the drawing
+  const COATS = ['a', 'b', 'c', 'd'];
+  const SHAPES: Record<Kind, string> = {
+    person:
+      '<path class="skin" d="M-10 -1V-9M10 -1V-9"/><ellipse class="coat" rx="14" ry="7"/><circle class="face" cy="-3" r="5.5"/><circle class="hair" cy="0.5" r="6"/>',
+    bicycle:
+      '<path class="wheel" d="M0 -30V-12M0 12V30"/><path class="frame" d="M0 -14V14M-9 -13H9"/><ellipse class="coat" rx="10" ry="8"/><circle class="helmet" r="5.5"/>',
+    obstacle:
+      '<rect class="box" x="-12" y="-12" width="24" height="24" rx="2"/><path class="tape" d="M0 -12V12M-12 0H12"/>',
+  };
+  const draw = (tag: string, name: string) => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    element.setAttribute('class', name);
+    return element;
+  };
+
+  class StreetWalkDemo extends HTMLElement {
+    #walk = new StreetWalk();
+    #playing = false;
+    #visible = false;
+    #sound = false;
+    #hidden = false;
+    #says: 'said' | 'named' = 'said';
+    #shown = 0; // how many sentences the log has
+    #bumps = 0;
+    #owed = 0;
+    #last = 0;
+    #frame = 0;
+    #drawn = new Map<number, SVGElement>();
+    #drag: Thing | null = null;
+    #seen = new IntersectionObserver(([entry]) => {
+      this.#visible = entry.isIntersecting;
+      if (!this.#visible) speechSynthesis?.cancel();
+      this.#run();
+    });
+
+    connectedCallback() {
+      this.classList.add('ready');
+      if (!('speechSynthesis' in window)) this.#button('sound').hidden = true;
+      this.addEventListener('click', this.#onClick);
+      this.addEventListener('change', (event) => {
+        const { dataset, value } = event.target as HTMLInputElement;
+        if (dataset.says === undefined) return;
+        this.#says = value as 'said' | 'named';
+        speechSynthesis?.cancel();
+        this.#refill();
+      });
+      this.addEventListener('keydown', (event) => {
+        if (!this.#hidden || (event.target as Element).matches('input')) return;
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        this.#step(event.key === 'ArrowLeft' ? 'left' : 'right');
+      });
+      this.#allowDragging();
+      this.#reset();
+      this.#seen.observe(this.querySelector('.live')!);
+    }
+
+    disconnectedCallback() {
+      cancelAnimationFrame(this.#frame);
+      this.#seen.disconnect();
+      window.speechSynthesis?.cancel();
+    }
+
+    #find<T extends Element = HTMLElement>(name: string) {
+      return this.querySelector<T>(`[data-${name}]`)!;
+    }
+    #button(action: string) {
+      return this.querySelector<HTMLButtonElement>(`[data-do="${action}"]`)!;
+    }
+
+    #onClick = (event: Event) => {
+      const button = (event.target as Element).closest('button');
+      if (!button) return;
+      const { do: action, add, step } = button.dataset;
+      if (step) this.#step(step as 'left' | 'right');
+      if (add) {
+        if (this.#walk.done) this.#reset();
+        this.#walk.add(add as Kind | 'crowd');
+        this.#play(true);
+      }
+      if (action === 'play') {
+        if (this.#walk.done) this.#reset();
+        this.#play(!this.#playing);
+      }
+      if (action === 'reset') {
+        this.#reset();
+        this.#play(false);
+      }
+      if (action === 'sound') {
+        this.#sound = !this.#sound;
+        button.textContent = `Sound: ${this.#sound ? 'on' : 'off'}`;
+        button.classList.toggle('on', this.#sound);
+        if (this.#sound) this.#speak({ text: 'Sound on.', urgent: true });
+        else speechSynthesis.cancel();
+      }
+      if (action === 'hide') {
+        this.#hidden = !this.#hidden;
+        this.#reset();
+        this.#play(false);
+      }
+    };
+
+    #step(side: 'left' | 'right') {
+      this.#walk.sidestep(side);
+      if (!this.#walk.done) this.#play(true);
+    }
+
+    #reset() {
+      window.speechSynthesis?.cancel();
+      this.#walk = new StreetWalk();
+      this.#walk.follows = !this.#hidden;
+      this.#bumps = 0;
+      this.#owed = 0;
+      this.#find('things').replaceChildren();
+      this.#drawn.clear();
+      this.#cover(this.#hidden);
+      const hide = this.#button('hide');
+      hide.textContent = this.#hidden ? 'Show the street' : 'Hide the street and steer';
+      hide.classList.toggle('on', this.#hidden);
+      this.#find('steer').hidden = !this.#hidden;
+      this.#refill();
+      this.#now(this.#hidden ? 'Press Start, then steer with the arrows.' : 'Press Start.');
+      this.#draw();
+    }
+
+    #cover(on: boolean) {
+      this.#find('dark').classList.toggle('on', on);
+    }
+
+    #play(on: boolean) {
+      this.#playing = on;
+      if (!on) window.speechSynthesis?.cancel();
+      this.#run();
+    }
+
+    // Runs only while it's on screen and playing
+    #run() {
+      this.#button('play').textContent = this.#playing
+        ? 'Pause'
+        : this.#walk.done
+          ? 'Walk again'
+          : this.#walk.time
+            ? 'Keep walking'
+            : 'Start';
+      cancelAnimationFrame(this.#frame);
+      if (!this.#playing || !this.#visible) return;
+      this.#last = performance.now();
+      const tick = (now: number) => {
+        // After a hidden tab, carry on from here instead of catching up
+        this.#owed += Math.min((now - this.#last) / 1000, 0.1);
+        this.#last = now;
+        while (this.#owed >= STEP) {
+          this.#owed -= STEP;
+          this.#walk.step();
+        }
+        this.#report();
+        this.#draw();
+        if (this.#walk.done) this.#finish();
+        else this.#frame = requestAnimationFrame(tick);
+      };
+      this.#frame = requestAnimationFrame(tick);
+    }
+
+    #finish() {
+      const { said, named, waiting, bumps } = this.#walk;
+      this.#cover(false);
+      const walked = this.#hidden
+        ? bumps
+          ? `You made it, with ${bumps} ${bumps === 1 ? 'bump' : 'bumps'}.`
+          : 'You made it without bumping into anything.'
+        : 'Made it to the end of the block.';
+      this.#now(
+        `${walked} The app spoke ${said.length} times. Naming everything would have taken ${named.length + waiting.length}.`,
+      );
+      this.#playing = false;
+      this.#run();
+    }
+
+    #report() {
+      const walk = this.#walk;
+      for (; this.#shown < walk[this.#says].length; this.#shown++) {
+        const latest = walk[this.#says][this.#shown];
+        this.#write(latest);
+        this.#now(latest.text, latest.urgent);
+        this.#speak(latest);
+      }
+      if (walk.bumps > this.#bumps) {
+        this.#bumps = walk.bumps;
+        const bump = { text: 'Bump! Step aside.', urgent: true };
+        this.#write(bump);
+        this.#now(bump.text, true);
+        this.#speak(bump);
+      }
+      this.#count();
+    }
+
+    #count() {
+      const { said, named, waiting } = this.#walk;
+      for (const [name, list] of Object.entries({ said, named, waiting })) {
+        const place = this.querySelector(`[data-count="${name}"]`)!;
+        if (place.textContent !== String(list.length)) place.textContent = String(list.length);
+      }
+    }
+
+    #refill() {
+      this.#find('log').replaceChildren();
+      const list = this.#walk[this.#says];
+      list.forEach((said) => this.#write(said));
+      this.#shown = list.length;
+      this.#count();
+    }
+
+    #write({ text, urgent }: Said) {
+      const line = document.createElement('li');
+      line.textContent = text;
+      line.classList.toggle('urgent', urgent);
+      const log = this.#find('log');
+      log.append(line);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    #now(text: string, urgent = false) {
+      const now = this.#find('now');
+      now.textContent = text;
+      now.classList.toggle('urgent', urgent);
+    }
+
+    #speak({ text, urgent }: Said) {
+      if (!this.#sound) return;
+      if (urgent || this.#says === 'named') speechSynthesis.cancel();
+      const words = new SpeechSynthesisUtterance(text);
+      words.lang = 'en-US';
+      // Keeps "everything" in step with the walk, whatever the voice's normal speed
+      words.rate = this.#says === 'named' && sayingTime(text) < 2.5 ? 1.25 : 1.1;
+      speechSynthesis.speak(words);
+    }
+
+    #allowDragging() {
+      const scene = this.querySelector('svg')!;
+      const place = (event: PointerEvent) => {
+        const box = scene.getBoundingClientRect();
+        const x = ((event.clientX - box.left) / box.width) * 260;
+        const y = ((event.clientY - box.top) / box.height) * 400;
+        return { x: (x - 130) / M, z: this.#walk.z + (FEET - y) / M };
+      };
+      scene.addEventListener('pointerdown', (event) => {
+        const id = (event.target as Element).closest<SVGElement>('[data-id]')?.dataset.id;
+        const thing = this.#walk.things.find((t) => String(t.id) === id);
+        if (!thing) return;
+        event.preventDefault();
+        this.#drag = thing;
+        thing.speed = 0;
+        scene.setPointerCapture(event.pointerId);
+      });
+      scene.addEventListener('pointermove', (event) => {
+        const thing = this.#drag;
+        if (!thing) return;
+        const { x, z } = place(event);
+        const edge = HALF_WIDTH - RADIUS[thing.kind];
+        const next = { x: Math.max(-edge, Math.min(edge, x)), z };
+        // Not on top of the walker
+        if (Math.hypot(next.x - this.#walk.x, next.z - this.#walk.z) < 0.8) return;
+        Object.assign(thing, next);
+        this.#draw();
+      });
+      for (const end of ['pointerup', 'pointercancel'] as const) {
+        scene.addEventListener(end, () => (this.#drag = null));
+      }
+    }
+
+    #draw() {
+      const walk = this.#walk;
+      const x = (metres: number) => (130 + metres * M).toFixed(1);
+      const y = (metres: number) => (FEET - (metres - walk.z) * M).toFixed(1);
+
+      this.#find('road').setAttribute('transform', `translate(0 ${y(ROAD.end)})`);
+      // Paving joints every 1.5 m, moved along with the walk
+      const joints = this.#find('joints');
+      if (!joints.childElementCount) {
+        for (let i = 0; i < 9; i++) {
+          const joint = draw('path', 'joint');
+          joint.setAttribute('d', `M${x(-HALF_WIDTH)} ${i * 60 - 60}H${x(HALF_WIDTH)}`);
+          joints.append(joint);
+        }
+      }
+      joints.setAttribute('transform', `translate(0 ${((walk.z * M) % 60).toFixed(1)})`);
+
+      const things = this.#find('things');
+      for (const thing of walk.things) {
+        let group = this.#drawn.get(thing.id);
+        if (!group) {
+          group = draw('g', `thing ${thing.kind} ${COATS[thing.id % COATS.length]}`) as SVGElement;
+          group.dataset.id = String(thing.id);
+          // Coming toward us, or standing around facing different ways
+          const turn = thing.speed < 0 ? 180 : thing.kind === 'person' ? (thing.id * 67) % 360 : 0;
+          group.innerHTML =
+            '<circle class="grab" r="22"/><circle class="ring" r="21"/>' +
+            `<g transform="rotate(${turn})">${SHAPES[thing.kind]}</g>`;
+          things.append(group);
+          this.#drawn.set(thing.id, group);
+        }
+        group.setAttribute('transform', `translate(${x(thing.x)} ${y(thing.z)})`);
+        group.classList.toggle('about', thing.id === walk.about && this.#says === 'said');
+      }
+
+      // A dashed outline around each crowd the app has grouped
+      const crowds = this.#find('crowds');
+      crowds.replaceChildren(
+        ...(this.#says === 'said' ? walk.crowds : [])
+          .filter((crowd) => crowd.nearest <= 8)
+          .map((crowd) => {
+            const members = walk.things.filter((t) => crowd.ids.includes(t.id));
+            const [xs, zs] = [members.map((t) => t.x), members.map((t) => t.z)];
+            const outline = draw('rect', 'crowd');
+            const [left, top] = [Math.min(...xs), Math.max(...zs)];
+            outline.setAttribute('x', String(Number(x(left)) - 18));
+            outline.setAttribute('y', String(Number(y(top)) - 16));
+            outline.setAttribute('width', String((Math.max(...xs) - left) * M + 36));
+            outline.setAttribute('height', String((top - Math.min(...zs)) * M + 32));
+            outline.setAttribute('rx', '16');
+            return outline;
+          }),
+      );
+
+      this.#find('walker').setAttribute('transform', `translate(${x(walk.x)} ${FEET})`);
+      this.querySelector('.sight')!.setAttribute('transform', `translate(${walk.x * M} 0)`);
+      const sweep = 24 * Math.sin(walk.time * 4.5);
+      this.#find('cane').setAttribute('transform', `rotate(${sweep.toFixed(1)} 5 -4)`);
+    }
+  }
+  customElements.define('street-walk', StreetWalkDemo);
+</script>
+
+<style>
+  .demo {
+    --warn: #b3261e;
+    --on-accent: #fff;
+    --walkway: #d8cdbb;
+    --joint: #bfb19a;
+    --wall: #a9785c;
+    --tar: #6d6a70;
+    --line: #f4efe4;
+    --sight: rgb(255 255 255 / 0.32);
+    margin: clamp(2rem, 6vw, 3rem) 0 0;
+  }
+  :global([data-theme='dark']) .demo {
+    --warn: #ff9d8f;
+    --on-accent: #1e1b32;
+    --walkway: #57506f;
+    --joint: #443e5b;
+    --wall: #3a2c3f;
+    --tar: #232030;
+    --line: #a9a3bd;
+    --sight: rgb(255 244 200 / 0.13);
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  p {
+    margin: 0;
+  }
+  .intro {
+    max-width: 44rem;
+    margin: 0.4rem 0 0;
+  }
+  .credit {
+    max-width: 44rem;
+    margin: 0.8rem 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  street-walk {
+    display: block;
+    margin: 1rem 0 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  /* The controls do nothing without JavaScript, so they wait for it */
+  .live,
+  .ready .fallback {
+    display: none;
+  }
+  .ready .live {
+    display: grid;
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+  }
+
+  .view {
+    position: relative;
+    align-self: start;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .view svg {
+    display: block;
+    width: 100%;
+    user-select: none;
+  }
+  .dark {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    background: #14111f;
+    color: #f1ecf7;
+    font-weight: 600;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s,
+      visibility 0.3s;
+  }
+  .dark.on {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .walk {
+    fill: var(--walkway);
+  }
+  .building {
+    fill: var(--wall);
+  }
+  .road {
+    fill: var(--tar);
+  }
+  .stripe {
+    fill: var(--line);
+    opacity: 0.75;
+  }
+  .curb {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 5;
+  }
+  .view :global(.joint) {
+    stroke: var(--joint);
+    stroke-width: 1.5;
+  }
+  .sight {
+    fill: var(--sight);
+  }
+  .view :global(.crowd) {
+    fill: rgb(255 255 255 / 0.18);
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-dasharray: 6 5;
+  }
+
+  .view :global(.thing) {
+    --coat: #3f6a5a;
+    cursor: grab;
+    /* A drag moves the thing instead of scrolling the page */
+    touch-action: none;
+  }
+  .view :global(.thing.b) {
+    --coat: #8a4f7d;
+  }
+  .view :global(.thing.c) {
+    --coat: #3b5f94;
+  }
+  .view :global(.thing.d) {
+    --coat: #b0763a;
+  }
+  .view :global(.grab) {
+    fill: transparent;
+  }
+  .view :global(.ring) {
+    fill: none;
+  }
+  .view :global(.about .ring) {
+    stroke: var(--warn);
+    stroke-width: 3;
+  }
+  .view :global(.bicycle .ring) {
+    r: 34px;
+  }
+  .view :global(.coat) {
+    fill: var(--coat);
+  }
+  .view :global(.hair) {
+    fill: #2b1d24;
+  }
+  .view :global(.face) {
+    fill: #c98f6b;
+  }
+  .view :global(.skin) {
+    fill: none;
+    stroke: #c98f6b;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+  }
+  .view :global(.helmet) {
+    fill: #f6b73c;
+  }
+  .view :global(:is(.wheel, .frame)) {
+    fill: none;
+    stroke: #1c1822;
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .view :global(.frame) {
+    stroke-width: 2.5;
+  }
+  .view :global(.box) {
+    fill: #b98a54;
+    stroke: #7d5a33;
+    stroke-width: 1.5;
+  }
+  .view :global(.tape) {
+    stroke: #8f6a3f;
+    stroke-width: 3;
+  }
+  .walker {
+    --coat: #f6b73c;
+  }
+  .walker .coat {
+    stroke: #2b1d24;
+    stroke-width: 1.5;
+  }
+  .cane {
+    stroke: #fff;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .now {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    /* Room for the longest sentence, so nothing below it jumps */
+    min-height: 5.2rem;
+    padding: 0.7rem 1rem;
+    border-radius: 10px;
+    background: var(--chip);
+    font-size: 1.12rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .now.urgent {
+    box-shadow: inset 0 0 0 2px var(--warn);
+    color: var(--warn);
+  }
+
+  .buttons,
+  .steer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .steer {
+    margin-top: 0.5rem;
+  }
+  .steer[hidden] {
+    display: none;
+  }
+  .steer p {
+    flex-basis: 100%;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--chip);
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button[hidden] {
+    display: none;
+  }
+  button.main,
+  button:global(.on) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  button:focus-visible,
+  [data-log]:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend,
+  .label {
+    margin-bottom: 0.4rem;
+    padding: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .label span {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  fieldset label {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    background: var(--chip);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  fieldset label:has(:checked) {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  fieldset b {
+    display: block;
+    font-size: 0.95rem;
+  }
+  input {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0.15rem 0 0;
+    accent-color: var(--accent);
+  }
+
+  .counts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+    font-size: 0.88rem;
+  }
+  .counts div {
+    padding: 0 0.8rem;
+  }
+  .counts dt {
+    color: var(--muted);
+  }
+  .counts dd {
+    margin: 0;
+  }
+  .counts strong {
+    font-size: 1.35rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log {
+    grid-column: 1 / -1;
+  }
+  .log ol {
+    box-sizing: border-box;
+    height: 8.5rem;
+    margin: 0;
+    padding: 0.6rem 1rem;
+    overflow-y: auto;
+    border-radius: 10px;
+    background: var(--chip);
+    font-size: 0.92rem;
+    list-style: none;
+  }
+  .log :global(li) {
+    padding: 0.15rem 0;
+  }
+  .log :global(.urgent) {
+    color: var(--warn);
+    font-weight: 600;
+  }
+
+  @media (max-width: 640px) {
+    .ready .live {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .view {
+      justify-self: center;
+      width: min(100%, 15rem);
+    }
+    button {
+      padding: 0.4rem 0.9rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dark {
+      transition: none;
+    }
+  }
+</style>
