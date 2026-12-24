@@ -71,6 +71,15 @@ export const experience: Role[] = [
     summary:
       "Parallelized an ML program on GSU's Galileo HPC cluster (about 30% faster) and built a Random Forest that identified 20+ biomarkers for early detection of ulcerative colitis.",
   },
+  {
+    role: 'Research Assistant',
+    org: 'Georgia State University, Radon Lab',
+    orgUrl: 'https://csds.gsu.edu/profile/ashwin-ashok/',
+    start: '2022-10',
+    end: '2025-05',
+    summary:
+      "Under Dr. Ashwin Ashok, set up radon sensors in 10 Atlanta-area homes and logged their readings every month. Looked into possible causes of high readings, such as road vibrations and loose soil. Wrote reports comparing each home's radon with safe levels and told the most at-risk households what to do about it.",
+  },
 ];
 
 // Current roles first, then the most recent start.
