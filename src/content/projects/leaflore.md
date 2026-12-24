@@ -28,7 +28,7 @@ stats:
     label: database tables, versioned with migrations
   - value: '11'
     label: REST endpoints so far
-  - value: '25'
+  - value: '67'
     label: automated backend tests
 panelColor: '#b9c4a4'
 screenshots:
@@ -162,8 +162,8 @@ could sync across devices, and to get backend experience.
 
 ## Testing and QA
 
-**25 automated backend tests** run on every pull request, against a real PostgreSQL
-database in Docker (Testcontainers) instead of a mock. CI also lints, type-checks and
+**67 automated backend tests** run on every pull request, 59 of them against a real
+PostgreSQL database in Docker (Testcontainers) instead of a mock. CI also lints, type-checks and
 builds the frontend.
 
 | Area     | What the tests check                                                                |
