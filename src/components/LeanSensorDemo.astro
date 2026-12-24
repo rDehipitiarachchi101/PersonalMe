@@ -1,0 +1,682 @@
+---
+// The Wireless Lean Sensor as a small interactive: lean the rider, jolt the horse, and compare
+// each sensor on its own with the firmware's filter. The simulation is in src/data/leanSensor.ts.
+import { GAIN, MAX_LEAN, gains } from '../data/leanSensor';
+
+const lines = [
+  { id: 'filter', name: 'Both, filtered', note: 'What the Capsule sends.' },
+  { id: 'gyro', name: 'Gyroscope only', note: 'Smooth, but it slowly drifts.' },
+  { id: 'accel', name: 'Accelerometer only', note: 'No drift, but jolts look like leans.' },
+];
+---
+
+<section class="demo" aria-labelledby="lean-title">
+  <h2 id="lean-title">Try the sensor</h2>
+  <p class="intro">
+    Lean the rider and bump the horse. The motion is simulated, with the gyroscope's drift sped up
+    so you can see it. The filter is the one from the Capsule's firmware.
+  </p>
+
+  <lean-sensor>
+    <p class="fallback">
+      Turn on JavaScript to try it here. The gyroscope alone drifts away from the rider's real lean,
+      the accelerometer alone jumps with every bump, and the filter stays close.
+    </p>
+
+    <div class="live">
+      <div class="view">
+        <svg viewBox="0 0 240 250" aria-hidden="true">
+          <ellipse class="ground" cx="120" cy="238" rx="84" ry="9"></ellipse>
+          <path class="dial" d="M44.9 53.8 A115 115 0 0 1 195.1 53.8"></path>
+          <g data-body>
+            <path class="coat-dark" d="M88 178h20v60H88zM132 178h20v60h-20z"></path>
+            <path class="hoof" d="M87 229h22v10H87zM131 229h22v10h-22z"></path>
+            <path
+              class="coat-dark"
+              d="M104 122 Q102 82 108 70 L105 50 L115 62 H125 L135 50 L132 70 Q138 82 136 122Z"
+            ></path>
+            <ellipse class="coat" cx="120" cy="164" rx="46" ry="44"></ellipse>
+            <path class="tail" d="M120 142 Q134 172 121 216 Q106 172 120 142Z"></path>
+            <path
+              class="trousers"
+              d="M104 134 Q70 138 68 172 L69 196 H83 L84 172 Q90 154 112 150Z"
+            ></path>
+            <path
+              class="trousers"
+              d="M136 134 Q170 138 172 172 L171 196 H157 L156 172 Q150 154 128 150Z"
+            ></path>
+            <path class="boot" d="M68 194h16v14H64q0-7 4-9zM156 194h16v5q4 2 4 9h-20z"></path>
+            <g data-rider>
+              <path
+                class="shirt"
+                d="M101 92 L87 124 L96 129 L108 108ZM139 92 L153 124 L144 129 L132 108Z"
+              ></path>
+              <rect class="shirt" x="100" y="86" width="40" height="58" rx="13"></rect>
+              <rect class="skin" x="114" y="76" width="12" height="14" rx="4"></rect>
+              <circle class="skin" cx="120" cy="67" r="14"></circle>
+              <path class="helmet" d="M103 68 A17 17 0 0 1 137 68Z"></path>
+              <rect class="capsule" x="111" y="100" width="18" height="18" rx="5"></rect>
+              <circle class="light" cx="120" cy="109" r="3.5"></circle>
+            </g>
+          </g>
+          <!-- Where each reading says the rider is leaning -->
+          <circle class="mark accel" r="5" data-mark="accel"></circle>
+          <circle class="mark gyro" r="5" data-mark="gyro"></circle>
+          <circle class="mark filter" r="7" data-mark="filter"></circle>
+        </svg>
+        <label class="slider">
+          <span>Lean the rider</span>
+          <input type="range" min={-MAX_LEAN} max={MAX_LEAN} step="1" value="0" data-lean />
+        </label>
+      </div>
+
+      <div class="chart">
+        <p class="axis-title">Lean over the last 10 seconds</p>
+        <canvas aria-hidden="true"></canvas>
+        <p class="key" aria-hidden="true">
+          <span>
+            <i class="dashed"></i> Real lean
+          </span>
+          <span>
+            <i class="band"></i> Jolt: accelerometer <b data-band>ignored</b>
+          </span>
+        </p>
+      </div>
+
+      <div class="buttons">
+        <button type="button" class="main" data-do="bump">
+          Bump the horse
+        </button>
+        <button type="button" data-do="pause">
+          Pause
+        </button>
+        <button type="button" data-do="reset">
+          Start over
+        </button>
+      </div>
+
+      <ul class="readings">
+        {lines.map((line) => (
+          <li class={line.id}>
+            <span class="name">
+              <i /> {line.name}
+            </span>
+            <strong>
+              <span data-error={line.id}>0.0</span>°
+            </strong>
+            <span class="off">average error</span>
+            <span class="note">{line.note}</span>
+          </li>
+        ))}
+      </ul>
+
+      <fieldset>
+        <legend>Change the filter</legend>
+        <label class="slider">
+          <span>
+            Trust in the accelerometer: <output data-gain></output>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max={gains.length - 1}
+            value={gains.indexOf(GAIN)}
+            data-gains
+          />
+        </label>
+        <label class="switch">
+          <input type="checkbox" checked data-gate />
+          <span>
+            <b>Ignore jolts</b>
+            Skips the accelerometer when it's more than 0.15&nbsp;g away from 1&nbsp;g.
+          </span>
+        </label>
+      </fieldset>
+    </div>
+  </lean-sensor>
+</section>
+
+<script>
+  import { GAIN, LeanSensor, MAX_LEAN, RATE, gains, type Reading } from '../data/leanSensor';
+
+  const KEEP = (RATE / 2) * 10; // 10 seconds, at the 50 readings a second the Capsule sends
+  const AVERAGE = (RATE / 2) * 5; // errors are averaged over 5 seconds
+  const RANGE = 45; // degrees shown either side of upright
+  const LINES = ['accel', 'gyro', 'filter'] as const;
+
+  class LeanSensorDemo extends HTMLElement {
+    #sensor = new LeanSensor();
+    #readings: Reading[] = [];
+    #steps = 0;
+    #auto = true; // moves by itself until the visitor takes over
+    #paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    #visible = false;
+    #frame = 0;
+    #last = 0;
+    #dragging = false;
+    #resize = new ResizeObserver(() => this.#draw());
+    #theme = new MutationObserver(() => this.#draw());
+    #seen = new IntersectionObserver(([entry]) => {
+      this.#visible = entry.isIntersecting;
+      this.#play();
+    });
+
+    connectedCallback() {
+      this.classList.add('ready');
+      this.addEventListener('click', (event) => {
+        const action = (event.target as Element).closest<HTMLElement>('[data-do]')?.dataset.do;
+        if (action === 'bump') {
+          this.#takeOver();
+          this.#sensor.bump();
+          this.#paused = false;
+        }
+        if (action === 'pause') this.#paused = !this.#paused;
+        if (action === 'reset') this.#reset();
+        if (action) this.#play();
+      });
+      this.addEventListener('input', (event) => {
+        if (event.target === this.#lean) this.#leanTo(Number(this.#lean.value));
+        else this.#applyFilter();
+      });
+
+      const scene = this.querySelector('svg')!;
+      const follow = (event: PointerEvent) => {
+        const box = scene.getBoundingClientRect();
+        this.#leanTo(((event.clientX - box.left) / box.width - 0.5) * 2.4 * MAX_LEAN);
+      };
+      scene.addEventListener('pointerdown', (event) => {
+        this.#dragging = true;
+        scene.setPointerCapture(event.pointerId);
+        follow(event);
+      });
+      scene.addEventListener('pointermove', (event) => {
+        if (this.#dragging) follow(event);
+      });
+      for (const end of ['pointerup', 'pointercancel'] as const) {
+        scene.addEventListener(end, () => (this.#dragging = false));
+      }
+
+      this.#reset();
+      this.#resize.observe(this.querySelector('canvas')!);
+      this.#theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+      this.#seen.observe(this);
+    }
+
+    disconnectedCallback() {
+      cancelAnimationFrame(this.#frame);
+      this.#resize.disconnect();
+      this.#theme.disconnect();
+      this.#seen.disconnect();
+    }
+
+    get #lean() {
+      return this.querySelector<HTMLInputElement>('[data-lean]')!;
+    }
+
+    #takeOver() {
+      if (!this.#auto) return;
+      this.#auto = false;
+      this.#sensor.target = Number(this.#lean.value);
+    }
+
+    #leanTo(degrees: number) {
+      this.#auto = false;
+      this.#sensor.target = Math.max(-MAX_LEAN, Math.min(MAX_LEAN, degrees));
+      this.#lean.value = String(Math.round(this.#sensor.target));
+      this.#paused = false;
+      this.#play();
+    }
+
+    #applyFilter() {
+      const gain = gains[Number(this.querySelector<HTMLInputElement>('[data-gains]')!.value)];
+      const gate = this.querySelector<HTMLInputElement>('[data-gate]')!.checked;
+      this.#sensor.gain = gain;
+      this.#sensor.gate = gate;
+      this.querySelector('[data-gain]')!.textContent =
+        gain === GAIN ? `${gain}, as on the Capsule` : gain === 0 ? '0, gyroscope only' : `${gain}`;
+      this.querySelector('[data-band]')!.textContent = gate ? 'ignored' : 'still used';
+    }
+
+    #reset() {
+      this.#sensor = new LeanSensor();
+      this.#readings = [];
+      this.#steps = 0;
+      this.#auto = true;
+      this.querySelector<HTMLInputElement>('[data-gains]')!.value = String(gains.indexOf(GAIN));
+      this.querySelector<HTMLInputElement>('[data-gate]')!.checked = true;
+      this.#applyFilter();
+      // Start with a full chart, so there's something to see even while paused
+      this.#advance(10 * RATE);
+      this.#draw();
+    }
+
+    #advance(steps: number) {
+      for (let i = 0; i < steps; i++) {
+        const seconds = this.#steps++ / RATE;
+        if (this.#auto) {
+          this.#sensor.target = 20 * Math.sin(0.9 * seconds);
+          if (this.#steps % (5 * RATE) === 3 * RATE) this.#sensor.bump();
+        }
+        const reading = this.#sensor.step();
+        if (this.#steps % 2 === 0) this.#readings.push(reading);
+      }
+      this.#readings.splice(0, this.#readings.length - KEEP);
+    }
+
+    // Runs only while the demo is on screen and not paused
+    #play() {
+      this.querySelector('[data-do="pause"]')!.textContent = this.#paused ? 'Play' : 'Pause';
+      cancelAnimationFrame(this.#frame);
+      if (this.#paused || !this.#visible) return;
+      this.#last = performance.now();
+      let owed = 0;
+      const tick = (now: number) => {
+        // After a hidden tab, carry on from here instead of catching up
+        owed += Math.min((now - this.#last) / 1000, 0.1) * RATE;
+        this.#last = now;
+        const steps = Math.floor(owed);
+        owed -= steps;
+        this.#advance(steps);
+        this.#draw();
+        this.#frame = requestAnimationFrame(tick);
+      };
+      this.#frame = requestAnimationFrame(tick);
+    }
+
+    #draw() {
+      const now = this.#readings.at(-1);
+      if (!now) return;
+
+      this.querySelector('[data-body]')!.setAttribute(
+        'transform',
+        `translate(0 ${(-7 * now.bounce).toFixed(1)})`,
+      );
+      this.querySelector('[data-rider]')!.setAttribute(
+        'transform',
+        `rotate(${now.lean.toFixed(1)} 120 142)`,
+      );
+      if (this.#auto) this.#lean.value = String(Math.round(now.lean));
+
+      const recent = this.#readings.slice(-AVERAGE);
+      for (const id of LINES) {
+        // The marks sit on the arc above the rider, and stop at its ends
+        const angle = (Math.max(-41, Math.min(41, now[id])) * Math.PI) / 180;
+        const mark = this.querySelector(`[data-mark="${id}"]`)!;
+        mark.setAttribute('cx', String(120 + 115 * Math.sin(angle)));
+        mark.setAttribute('cy', String(140 - 115 * Math.cos(angle)));
+        const error = recent.reduce((sum, r) => sum + Math.abs(r[id] - r.lean), 0) / recent.length;
+        // A few times a second is enough to read
+        if (this.#steps % 20 < 4 || this.#paused) {
+          this.querySelector(`[data-error="${id}"]`)!.textContent = error.toFixed(1);
+        }
+      }
+      this.#plot();
+    }
+
+    #plot() {
+      const canvas = this.querySelector('canvas')!;
+      const { clientWidth: width, clientHeight: height } = canvas;
+      if (!width) return;
+      const sharp = Math.min(devicePixelRatio, 2);
+      if (canvas.width !== Math.round(width * sharp)) canvas.width = Math.round(width * sharp);
+      if (canvas.height !== Math.round(height * sharp)) canvas.height = Math.round(height * sharp);
+      const pen = canvas.getContext('2d')!;
+      pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+      pen.clearRect(0, 0, width, height);
+
+      const style = getComputedStyle(canvas);
+      const color = (name: string) => style.getPropertyValue(`--${name}`);
+      const left = 44;
+      const x = (i: number) => left + ((i + KEEP - this.#readings.length) / KEEP) * (width - left);
+      const y = (degrees: number) => height / 2 - (degrees / RANGE) * (height / 2 - 8);
+
+      pen.fillStyle = color('jolt');
+      this.#readings.forEach((r, i) => {
+        if (r.ignored) pen.fillRect(x(i), 0, x(i + 1) - x(i) + 0.5, height);
+      });
+
+      pen.font = `12px ${style.fontFamily}`;
+      pen.textAlign = 'right';
+      pen.textBaseline = 'middle';
+      pen.lineWidth = 1;
+      for (const degrees of [30, 0, -30]) {
+        pen.strokeStyle = color('rule');
+        pen.beginPath();
+        pen.moveTo(left, y(degrees));
+        pen.lineTo(width, y(degrees));
+        pen.stroke();
+        pen.fillStyle = color('muted');
+        pen.fillText(`${Math.abs(degrees)}°`, left - 8, y(degrees));
+      }
+      pen.fillText('Right', left - 4, 9);
+      pen.fillText('Left', left - 4, height - 9);
+
+      pen.save();
+      pen.beginPath();
+      pen.rect(left, 0, width - left, height);
+      pen.clip();
+      pen.lineJoin = 'round';
+      for (const id of [...LINES, 'lean'] as const) {
+        pen.beginPath();
+        this.#readings.forEach((r, i) => pen.lineTo(x(i), y(r[id])));
+        pen.lineWidth = id === 'filter' ? 3.5 : 1.75;
+        pen.setLineDash(id === 'lean' ? [5, 4] : []);
+        pen.strokeStyle = color(id === 'lean' ? 'ink' : id);
+        pen.stroke();
+      }
+      pen.restore();
+    }
+  }
+  customElements.define('lean-sensor', LeanSensorDemo);
+</script>
+
+<style>
+  /* Line colors are checked for color blindness and contrast in both themes */
+  .demo {
+    --filter: #9b2f7a;
+    --gyro: #2f62c9;
+    --accel: #c77412;
+    --jolt: rgb(120 80 60 / 0.28);
+    --on-accent: #fff;
+    margin: clamp(2rem, 6vw, 3rem) 0 0;
+  }
+  :global([data-theme='dark']) .demo {
+    --filter: #d466ae;
+    --gyro: #5b8def;
+    --accel: #c98a2b;
+    --jolt: rgb(220 210 255 / 0.16);
+    --on-accent: #1e1b32;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  p {
+    margin: 0;
+  }
+  .intro {
+    max-width: 44rem;
+    margin: 0.4rem 0 0;
+  }
+  lean-sensor {
+    display: block;
+    margin: 1rem 0 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  /* The controls do nothing without JavaScript, so they wait for it */
+  .live,
+  .ready .fallback {
+    display: none;
+  }
+  .ready .live {
+    display: grid;
+    grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr);
+    gap: 1rem 1.25rem;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    border-radius: 10px;
+    background: linear-gradient(#cfe0e4 72%, #cdb389 72%);
+    cursor: ew-resize;
+    /* Sideways drags lean the rider; up and down still scrolls the page */
+    touch-action: pan-y;
+    user-select: none;
+  }
+  :global([data-theme='dark']) svg {
+    background: linear-gradient(#262548 72%, #4b4358 72%);
+  }
+  .ground {
+    fill: rgb(40 20 20 / 0.25);
+  }
+  .dial {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    opacity: 0.6;
+  }
+  .coat {
+    fill: #9a5f38;
+  }
+  .coat-dark {
+    fill: #7d4a2b;
+  }
+  .tail,
+  .hoof {
+    fill: #3b2218;
+  }
+  .trousers {
+    fill: #e6d9c3;
+  }
+  .boot,
+  .helmet {
+    fill: #2b1d24;
+  }
+  :global([data-theme='dark']) .helmet {
+    fill: #0f0c1c;
+  }
+  .shirt {
+    fill: #3f6a5a;
+  }
+  .skin {
+    fill: #b97b52;
+  }
+  .capsule {
+    fill: #f6b73c;
+  }
+  .light {
+    fill: #fff8ec;
+  }
+  .mark {
+    stroke: var(--chip);
+    stroke-width: 2;
+  }
+  .mark.filter {
+    fill: var(--filter);
+  }
+  .mark.gyro {
+    fill: var(--gyro);
+  }
+  .mark.accel {
+    fill: var(--accel);
+  }
+
+  .slider {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .view .slider {
+    margin-top: 0.6rem;
+    text-align: center;
+  }
+  input[type='range'] {
+    display: block;
+    width: 100%;
+    height: 1.8rem;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  output {
+    color: var(--accent);
+  }
+
+  .chart {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .axis-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  canvas {
+    flex: 1;
+    box-sizing: border-box;
+    width: 100%;
+    height: 12rem;
+    min-height: 12rem;
+    border-radius: 10px;
+    background: var(--chip);
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .key b {
+    font-weight: 600;
+  }
+  .dashed {
+    width: 1.4rem;
+    border-top: 2px dashed var(--ink);
+  }
+  .band {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 3px;
+    background: linear-gradient(var(--jolt), var(--jolt)), var(--chip);
+  }
+
+  .buttons,
+  .readings,
+  fieldset {
+    grid-column: 1 / -1;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--chip);
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.main {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  .readings {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .readings li {
+    padding: 0.7rem 0.9rem;
+    border-radius: 10px;
+    background: var(--chip);
+    line-height: 1.4;
+  }
+  .readings .name {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+  .readings i {
+    flex: none;
+    width: 1.1rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--gyro);
+  }
+  .readings .filter i {
+    height: 5px;
+    background: var(--filter);
+  }
+  .readings .accel i {
+    background: var(--accel);
+  }
+  .readings strong {
+    font-size: 1.6rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .readings .off {
+    margin-left: 0.35rem;
+  }
+  .readings .off,
+  .readings .note {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .readings .note {
+    display: block;
+  }
+
+  fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 0.6rem 1.5rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    padding: 0 0 0.4rem;
+    font-weight: 700;
+  }
+  .switch {
+    display: flex;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .switch input {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--accent);
+  }
+  .switch b {
+    display: block;
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 640px) {
+    .ready .live,
+    .readings,
+    fieldset {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .view {
+      width: min(100%, 15rem);
+      margin: 0 auto;
+    }
+  }
+</style>

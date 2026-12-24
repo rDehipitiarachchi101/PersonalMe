@@ -65,7 +65,7 @@ own, the gyroscope drifted slowly and the accelerometer jumped with every bump.
 Sensor fusion came down to two decisions:
 
 - **How much to trust each sensor.** The Madgwick filter's gain sets the balance.
-  I tuned it down to 0.03, so the gyroscope gives smooth readings and the
+  I tuned it down to 0.04, so the gyroscope gives smooth readings and the
   accelerometer slowly corrects the drift.
 - **When not to trust a sensor at all.** On a moving horse, the accelerometer
   measures the horse's motion, not just gravity. Ignoring it whenever the total
