@@ -1,0 +1,688 @@
+---
+// One camera against two on the Lean Tracker page: lean the rider and compare what each setup reads.
+// The simulation is in src/data/leanCameras.ts.
+import { MAX_LEAN, PAPER_MISS, WOBBLE } from '../data/leanCameras';
+
+const views = [
+  {
+    id: 'front',
+    name: 'Camera 1: in front',
+    note: 'Sideways lean is easy to see. Forward lean barely shows.',
+    axis: 'side',
+    label: 'Lean sideways',
+  },
+  {
+    id: 'beside',
+    name: 'Camera 2: at the side',
+    note: 'Forward lean is easy to see here.',
+    axis: 'forward',
+    label: 'Lean back or forward',
+  },
+];
+const setups = [
+  { id: 'one', name: 'One camera' },
+  { id: 'two', name: 'Two cameras' },
+];
+---
+
+<section class="demo" aria-labelledby="cameras-title">
+  <h2 id="cameras-title">One camera or two?</h2>
+  <p class="intro">
+    The app uses one camera in front of the rider, so it has to guess depth to read a forward lean.
+    A second camera at the side would see that lean directly. Move the rider and compare.
+  </p>
+
+  <lean-cameras>
+    <p class="fallback">
+      Turn on JavaScript to try it here. Both setups read sideways lean equally well. For forward
+      lean, one camera is off by about 5° in this simulation, and two cameras by less than 1°.
+    </p>
+
+    <div class="live">
+      <div class="views">
+        {views.map((view) => (
+          <div class="view">
+            <p class="name">{view.name}</p>
+            <svg viewBox="0 0 200 210" aria-hidden="true" data-view={view.id}>
+              <ellipse class="ground" cx="100" cy="199" rx="82" ry="7" />
+              {view.id === 'front' ? (
+                <>
+                  <path class="stand" d="M82 168 L74 199 M118 168 L126 199" />
+                  <circle class="barrel" cx="100" cy="158" r="27" />
+                  <path class="leg" d="M88 134 Q66 146 68 184 M112 134 Q134 146 132 184" />
+                </>
+              ) : (
+                <>
+                  <path class="stand" d="M48 170 L42 199 M152 170 L158 199" />
+                  <rect class="barrel" x="26" y="134" width="148" height="48" rx="22" />
+                  <path class="leg" d="M100 134 Q122 142 116 162 L110 184 L121 185" />
+                </>
+              )}
+              <path class="arm" data-arms />
+              <path class="shirt" data-trunk />
+              <circle class="skin" data-head />
+              <path class="helmet" data-helmet />
+              <path class="bones" data-bones />
+              <g class="joints" data-joints />
+            </svg>
+            <p class="note">{view.note}</p>
+            <label class="slider">
+              <span>{view.label}</span>
+              <input
+                type="range"
+                min={-MAX_LEAN}
+                max={MAX_LEAN}
+                step="1"
+                value="0"
+                data-axis={view.axis}
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+
+      <div class="chart">
+        <p class="axis-title">Forward lean over the last 10 seconds</p>
+        <canvas aria-hidden="true"></canvas>
+        <p class="key" aria-hidden="true">
+          <span>
+            <i class="dashed"></i> Real lean
+          </span>
+          <span>
+            <i class="one"></i> One camera
+          </span>
+          <span>
+            <i class="two"></i> Two cameras
+          </span>
+        </p>
+      </div>
+
+      <table>
+        <caption>Average error over those 10 seconds</caption>
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Sideways</th>
+            <th scope="col">Forward</th>
+          </tr>
+        </thead>
+        <tbody>
+          {setups.map(({ id, name }) => (
+            <tr class={id}>
+              <th scope="row">
+                <i /> {name}
+              </th>
+              <td data-error={`${id}-side`} />
+              <td data-error={`${id}-forward`} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div class="controls">
+        <label class="slider">
+          <span>
+            Depth guess is off by <output data-miss></output>
+          </span>
+          <input type="range" min="0" max="9" step="0.5" value={PAPER_MISS} data-depth />
+        </label>
+        <div class="buttons">
+          <button type="button" class="main" data-do="pause">
+            Pause
+          </button>
+          <button type="button" data-do="reset">
+            Start over
+          </button>
+        </div>
+      </div>
+    </div>
+  </lean-cameras>
+
+  <div class="notes">
+    <p>
+      <b>Measured:</b> in a 27-second test recording from the app, the forward reading wobbled about
+      three times as much as the sideways one from frame to frame ({WOBBLE.guessed}° against{' '}
+      {WOBBLE.seen}°). That's how steady the readings are. How close they are to the rider's real
+      lean hasn't been tested.
+    </p>
+    <p>
+      <b>Simulated:</b> the rider, the second camera and the errors above. The depth guess starts at{' '}
+      {PAPER_MISS}&nbsp;cm off, the average 3D error the{' '}
+      <a href="https://arxiv.org/abs/2206.11678">model's authors report</a> for the version the app
+      uses. The second camera is assumed to see the rider as clearly as the first, with both
+      recording at the same moment. The small error left with two cameras is mostly the app's
+      smoothing trailing behind the rider.
+    </p>
+  </div>
+</section>
+
+<script>
+  import {
+    LeanCameras,
+    MAX_LEAN,
+    PAPER_MISS,
+    RATE,
+    shoulders,
+    type Frame,
+    type Leans,
+  } from '../data/leanCameras';
+
+  const KEEP = RATE * 10; // 10 seconds
+  const RANGE = 38; // degrees shown either side of upright
+  const HIPS = { x: 100, y: 132 };
+  const TRUNK = 62;
+  const SETUPS = ['one', 'two'] as const;
+  const AXES = ['side', 'forward'] as const;
+
+  type Point = [number, number];
+  const path = (...points: Point[]) =>
+    `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`;
+
+  class LeanCameraDemo extends HTMLElement {
+    #cameras = new LeanCameras();
+    #frames: Frame[] = [];
+    #steps = 0;
+    #auto = true; // moves by itself until the visitor takes over
+    #paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    #visible = false;
+    #request = 0;
+    #resize = new ResizeObserver(() => this.#plot());
+    #theme = new MutationObserver(() => this.#plot());
+    #seen = new IntersectionObserver(([entry]) => {
+      this.#visible = entry.isIntersecting;
+      this.#play();
+    });
+
+    connectedCallback() {
+      this.classList.add('ready');
+      this.addEventListener('click', (event) => {
+        const action = (event.target as Element).closest<HTMLElement>('[data-do]')?.dataset.do;
+        if (action === 'pause') this.#paused = !this.#paused;
+        if (action === 'reset') this.#reset();
+        if (action) this.#play();
+      });
+      this.addEventListener('input', (event) => {
+        const { dataset } = event.target as HTMLInputElement;
+        if (dataset.axis) {
+          this.#auto = false;
+          this.#cameras.target = {
+            side: Number(this.#slider('side').value),
+            forward: Number(this.#slider('forward').value),
+          };
+        } else this.#setMiss();
+        this.#paused = false;
+        this.#play();
+      });
+      this.#reset();
+      this.#resize.observe(this.querySelector('canvas')!);
+      this.#theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+      this.#seen.observe(this);
+    }
+
+    disconnectedCallback() {
+      cancelAnimationFrame(this.#request);
+      this.#resize.disconnect();
+      this.#theme.disconnect();
+      this.#seen.disconnect();
+    }
+
+    #slider(axis: keyof Leans) {
+      return this.querySelector<HTMLInputElement>(`[data-axis="${axis}"]`)!;
+    }
+
+    #setMiss() {
+      const miss = Number(this.querySelector<HTMLInputElement>('[data-depth]')!.value);
+      this.#cameras.miss = miss;
+      this.querySelector('[data-miss]')!.textContent = `${miss} cm on average`;
+    }
+
+    #reset() {
+      this.#cameras = new LeanCameras();
+      this.#frames = [];
+      this.#steps = 0;
+      this.#auto = true;
+      this.querySelector<HTMLInputElement>('[data-depth]')!.value = String(PAPER_MISS);
+      this.#setMiss();
+      // Start with a full chart, so there's something to see even while paused
+      this.#advance(KEEP);
+      this.#draw();
+    }
+
+    #advance(steps: number) {
+      for (let i = 0; i < steps; i++) {
+        const seconds = this.#steps++ / RATE;
+        if (this.#auto) {
+          this.#cameras.target = {
+            side: 12 * Math.sin(0.8 * seconds),
+            forward: 4 + 13 * Math.sin(1.1 * seconds + 1),
+          };
+        }
+        this.#frames.push(this.#cameras.step());
+      }
+      this.#frames.splice(0, this.#frames.length - KEEP);
+    }
+
+    // Runs only while the demo is on screen and not paused
+    #play() {
+      this.querySelector('[data-do="pause"]')!.textContent = this.#paused ? 'Play' : 'Pause';
+      cancelAnimationFrame(this.#request);
+      if (this.#paused || !this.#visible) return;
+      let last = performance.now();
+      let owed = 0;
+      const tick = (now: number) => {
+        // After a hidden tab, carry on from here instead of catching up
+        owed += Math.min((now - last) / 1000, 0.1) * RATE;
+        last = now;
+        const steps = Math.floor(owed);
+        owed -= steps;
+        if (steps) {
+          this.#advance(steps);
+          this.#draw();
+        }
+        this.#request = requestAnimationFrame(tick);
+      };
+      this.#request = requestAnimationFrame(tick);
+    }
+
+    #draw() {
+      const { real } = this.#frames.at(-1)!;
+      if (this.#auto) {
+        for (const axis of AXES) this.#slider(axis).value = String(Math.round(real[axis]));
+      }
+      const { x, y, z } = shoulders(real);
+      this.#pose('front', x, y, z);
+      this.#pose('beside', z, y, 0);
+
+      // A few times a second is enough to read
+      if (this.#steps % 9 === 0 || this.#paused || !this.#visible) {
+        for (const setup of SETUPS) {
+          for (const axis of AXES) {
+            const total = this.#frames.reduce(
+              (sum, frame) => sum + Math.abs(frame[setup][axis] - frame.real[axis]),
+              0,
+            );
+            this.querySelector(`[data-error="${setup}-${axis}"]`)!.textContent =
+              `${(total / this.#frames.length).toFixed(1)}°`;
+          }
+        }
+      }
+      this.#plot();
+    }
+
+    // The rider as one camera sees them: how far the shoulders are across, up and toward it
+    #pose(view: 'front' | 'beside', across: number, up: number, near: number) {
+      const front = view === 'front';
+      const at = (along: number, out: number): Point => [
+        HIPS.x + TRUNK * (across * along + up * out),
+        HIPS.y - TRUNK * (up * along - across * out),
+      ];
+      // Half widths, in trunk lengths. From the side, one shoulder hides the other.
+      const [wide, hips] = front ? [0.33, 0.2] : [0.17, 0.17];
+      const [left, right] = [at(1, -wide), at(1, wide)];
+      const [hipLeft, hipRight] = [at(0, -hips), at(0, hips)];
+      const size = 13 * (1 + 0.35 * near);
+      const [headX, headY] = at(1.36, 0);
+      const turn = (Math.atan2(across, up) * 180) / Math.PI;
+
+      const scene = this.querySelector(`[data-view="${view}"]`)!;
+      const set = (part: string, name: string, value: string) =>
+        scene.querySelector(`[data-${part}]`)!.setAttribute(name, value);
+      set('trunk', 'd', `${path(hipLeft, left, right, hipRight)}Z`);
+      set('head', 'cx', headX.toFixed(1));
+      set('head', 'cy', headY.toFixed(1));
+      set('head', 'r', size.toFixed(1));
+      const rim = size + 2;
+      set('helmet', 'd', `M${-rim} 0 A${rim} ${rim} 0 0 1 ${rim} 0 ${front ? '' : 'h5'}Z`);
+      set('helmet', 'transform', `translate(${headX} ${headY}) rotate(${turn})`);
+      if (front) {
+        set('arms', 'd', path(left, [70, 108], [88, 124]) + path(right, [130, 108], [112, 124]));
+      } else set('arms', 'd', path(at(0.94, 0), at(0.45, 0.16), [136, 128]));
+
+      // What the pose model finds: shoulders and hips, joined up
+      const joints = front ? [left, right, hipRight, hipLeft] : [at(1, 0), at(0, 0)];
+      set('bones', 'd', `${path(...joints)}${front ? 'Z' : ''}`);
+      const group = scene.querySelector('[data-joints]')!;
+      joints.forEach(([x, y], i) => {
+        const joint =
+          group.children[i] ??
+          group.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle'));
+        joint.setAttribute('r', '4');
+        joint.setAttribute('cx', x.toFixed(1));
+        joint.setAttribute('cy', y.toFixed(1));
+      });
+    }
+
+    #plot() {
+      const canvas = this.querySelector('canvas')!;
+      const { clientWidth: width, clientHeight: height } = canvas;
+      if (!width) return;
+      const sharp = Math.min(devicePixelRatio, 2);
+      if (canvas.width !== Math.round(width * sharp)) canvas.width = Math.round(width * sharp);
+      if (canvas.height !== Math.round(height * sharp)) canvas.height = Math.round(height * sharp);
+      const pen = canvas.getContext('2d')!;
+      pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+      pen.clearRect(0, 0, width, height);
+
+      const style = getComputedStyle(canvas);
+      const color = (name: string) => style.getPropertyValue(`--${name}`);
+      const left = 62;
+      const x = (i: number) => left + (i / (KEEP - 1)) * (width - left);
+      const y = (degrees: number) => height / 2 - (degrees / RANGE) * (height / 2 - 8);
+
+      pen.font = `12px ${style.fontFamily}`;
+      pen.textAlign = 'right';
+      pen.textBaseline = 'middle';
+      pen.lineWidth = 1;
+      for (const degrees of [MAX_LEAN, 0, -MAX_LEAN]) {
+        pen.strokeStyle = color('rule');
+        pen.beginPath();
+        pen.moveTo(left, y(degrees));
+        pen.lineTo(width, y(degrees));
+        pen.stroke();
+        pen.fillStyle = color('muted');
+        pen.fillText(`${Math.abs(degrees)}°`, left - 8, y(degrees));
+      }
+      pen.fillText('Forward', left - 8, 11);
+      pen.fillText('Back', left - 8, height - 11);
+
+      pen.save();
+      pen.beginPath();
+      pen.rect(left, 0, width - left, height);
+      pen.clip();
+      pen.lineJoin = 'round';
+      for (const id of [...SETUPS, 'real'] as const) {
+        pen.beginPath();
+        this.#frames.forEach((frame, i) => pen.lineTo(x(i), y(frame[id].forward)));
+        pen.lineWidth = id === 'two' ? 3.5 : id === 'one' ? 2.25 : 1.75;
+        pen.setLineDash(id === 'real' ? [5, 4] : []);
+        pen.strokeStyle = color(id === 'real' ? 'ink' : id);
+        pen.stroke();
+      }
+      pen.restore();
+    }
+  }
+  customElements.define('lean-cameras', LeanCameraDemo);
+</script>
+
+<style>
+  /* Line colors match the lean sensor's, checked for color blindness and contrast in both themes */
+  .demo {
+    --one: #c77412;
+    --two: #2f62c9;
+    --on-accent: #fff;
+    margin: clamp(2rem, 6vw, 3rem) 0 0;
+  }
+  :global([data-theme='dark']) .demo {
+    --one: #c98a2b;
+    --two: #5b8def;
+    --on-accent: #1e1b32;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  p {
+    margin: 0;
+  }
+  .intro {
+    max-width: 44rem;
+    margin: 0.4rem 0 0;
+  }
+  .notes {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 44rem;
+    margin: 0.8rem 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .notes b {
+    color: var(--ink);
+  }
+
+  lean-cameras {
+    display: block;
+    margin: 1rem 0 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  /* The controls do nothing without JavaScript, so they wait for it */
+  .live,
+  .ready .fallback {
+    display: none;
+  }
+  .ready .live {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .views {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 17rem));
+    justify-content: center;
+    gap: 0.8rem 1.25rem;
+  }
+  .view {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 0.4rem;
+  }
+  .view .name {
+    font-weight: 700;
+  }
+  .view .note {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    border-radius: 10px;
+    background: linear-gradient(#cfe0e4 88%, #cdb389 88%);
+  }
+  :global([data-theme='dark']) svg {
+    background: linear-gradient(#262548 88%, #4b4358 88%);
+  }
+  .ground {
+    fill: rgb(40 20 20 / 0.25);
+  }
+  .barrel {
+    fill: #9a5f38;
+  }
+  .stand,
+  .arm,
+  .leg {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stand {
+    stroke: #5b3a26;
+    stroke-width: 8;
+  }
+  .leg {
+    stroke: #e6d9c3;
+    stroke-width: 14;
+  }
+  .arm {
+    stroke: #35594c;
+    stroke-width: 9;
+  }
+  .shirt {
+    fill: #3f6a5a;
+    stroke: #3f6a5a;
+    stroke-width: 10;
+    stroke-linejoin: round;
+  }
+  .skin {
+    fill: #b97b52;
+  }
+  .helmet {
+    fill: #2b1d24;
+  }
+  /* The app's own skeleton colors */
+  .bones {
+    fill: none;
+    stroke: #4cc9f0;
+    stroke-width: 2.5;
+  }
+  .joints {
+    fill: #f8961e;
+  }
+
+  .slider {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .view .slider {
+    align-self: end;
+  }
+  input {
+    display: block;
+    width: 100%;
+    height: 1.8rem;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  output {
+    color: var(--accent);
+  }
+
+  .chart {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    gap: 0.4rem;
+  }
+  .axis-title,
+  caption {
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  canvas {
+    box-sizing: border-box;
+    width: 100%;
+    height: 12rem;
+    border-radius: 10px;
+    background: var(--chip);
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  i {
+    display: inline-block;
+    width: 1.2rem;
+    height: 3px;
+    border-radius: 2px;
+    vertical-align: middle;
+  }
+  i.one,
+  .one i {
+    background: var(--one);
+  }
+  i.two,
+  .two i {
+    height: 5px;
+    background: var(--two);
+  }
+  .dashed {
+    height: 0;
+    border-top: 2px dashed var(--ink);
+    border-radius: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    align-self: start;
+  }
+  caption {
+    padding-bottom: 0.3rem;
+  }
+  thead th {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  th,
+  td {
+    padding: 0.35rem 0.4rem;
+    text-align: right;
+  }
+  tbody tr {
+    border-top: 1px solid var(--rule);
+  }
+  tbody th {
+    padding-left: 0;
+    font-size: 0.95rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+  tbody td {
+    font-size: 1.35rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .controls {
+    display: grid;
+    align-content: start;
+    gap: 0.8rem;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--chip);
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.main {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .ready .live {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .views {
+      gap: 0.8rem;
+    }
+    .view {
+      /* Lines the pictures and sliders up when one title or note wraps */
+      grid-template-rows: subgrid;
+      grid-row: span 4;
+    }
+  }
+</style>
