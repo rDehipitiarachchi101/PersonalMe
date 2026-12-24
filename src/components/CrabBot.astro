@@ -1,0 +1,510 @@
+---
+// A robot crab that lives on the beach. Click the sand and it plans a way there, around the
+// papers and the button, then digs up one of the projects. Clicking the crab picks a random spot.
+import { getSortedProjects } from '../lib/projects';
+
+const finds = (await getSortedProjects()).map((project) => ({
+  title: project.data.title,
+  href: `/projects/${project.id}/`,
+}));
+const leg = 'M31 42 L17 45 L11 59 M33 45 L22 50 L19 61 M36 47 L30 53 L29 62';
+---
+
+<crab-bot data-finds={JSON.stringify(finds)}>
+  <div class="tracks" aria-hidden="true"></div>
+  <div class="crab" data-crab>
+    <button type="button" aria-label="Robot crab: dig up a project">
+      <svg viewBox="0 0 96 66" aria-hidden="true">
+        <ellipse class="shadow" cx="48" cy="61" rx="38" ry="4"></ellipse>
+        <g class="legs a">
+          <path d={leg}></path>
+        </g>
+        <g class="legs b" transform="matrix(-1 0 0 1 96 0)">
+          <path d={leg}></path>
+        </g>
+        <g class="body">
+          <path class="wire" d="M48 22 V9"></path>
+          <circle class="beacon" cx="48" cy="7" r="3"></circle>
+          <g class="claw left">
+            <path class="arm" d="M28 38 L14 32 L13 25"></path>
+            <path
+              class="pincer"
+              d="M13 27 Q2 24 4 13 Q6 7 12 6 L12 15 L17 7 Q24 12 21 20 Q19 26 13 27Z"
+            ></path>
+          </g>
+          <g class="claw right">
+            <path class="arm" d="M68 38 L82 32 L83 25"></path>
+            <path
+              class="pincer"
+              d="M83 27 Q94 24 92 13 Q90 7 84 6 L84 15 L79 7 Q72 12 75 20 Q77 26 83 27Z"
+            ></path>
+          </g>
+          <path
+            class="shell"
+            d="M23 41 Q23 21 48 21 Q73 21 73 41 Q73 52 48 52 Q23 52 23 41Z"
+          ></path>
+          <path class="belly" d="M24 43 Q48 49 72 43 Q70 52 48 52 Q26 52 24 43Z"></path>
+          <path class="shine" d="M30 34 Q34 26 44 25"></path>
+          <rect class="screen" x="33" y="28" width="30" height="13" rx="6.5"></rect>
+          <g class="eyes">
+            <circle cx="41" cy="34.5" r="2.8"></circle>
+            <circle cx="55" cy="34.5" r="2.8"></circle>
+          </g>
+        </g>
+      </svg>
+    </button>
+  </div>
+  <p class="bubble" data-bubble role="status"></p>
+</crab-bot>
+
+<script>
+  import { findPath, type Point } from '../lib/path';
+
+  const SPEED = 150; // px per second
+  const IN_THE_WAY = ['.resume', '.mail', '.dig'];
+
+  class CrabBot extends HTMLElement {
+    #finds: { title: string; href: string }[] = JSON.parse(this.dataset.finds!);
+    #next = 0;
+    #at: Point = { x: 0, y: 0 }; // where its feet are, in px from the sand's top left corner
+    #job = 0; // goes up with every new trip, so an older one knows to stop
+    #met = false; // whether the visitor has used it yet
+    #still = matchMedia('(prefers-reduced-motion: reduce)');
+    #crab = this.querySelector<HTMLElement>('[data-crab]')!;
+    #bubble = this.querySelector<HTMLElement>('[data-bubble]')!;
+    #sand = this.parentElement!.querySelector<HTMLElement>('.sand')!;
+    #visible = true;
+    #seen = new IntersectionObserver(([entry]) => (this.#visible = entry.isIntersecting));
+    #resize = new ResizeObserver(() => this.#settle());
+    #stroll = 0;
+
+    connectedCallback() {
+      this.classList.add('ready');
+      this.#sand.style.cursor = 'pointer';
+      this.#sand.addEventListener('click', this.#onSand);
+      this.#crab.querySelector('button')!.addEventListener('click', () => {
+        this.#digAt(this.#somewhere(120));
+      });
+      this.#at = { x: this.clientWidth * 0.62, y: this.clientHeight * 0.5 };
+      this.#seen.observe(this);
+      this.#resize.observe(this); // also puts the crab in place the first time
+      this.#say('Pick a spot and I’ll dig');
+      this.#stroll = window.setInterval(() => this.#wander(), 9000);
+    }
+
+    disconnectedCallback() {
+      this.#job++;
+      clearInterval(this.#stroll);
+      this.#sand.removeEventListener('click', this.#onSand);
+      this.#seen.disconnect();
+      this.#resize.disconnect();
+    }
+
+    #onSand = (event: MouseEvent) => {
+      const box = this.getBoundingClientRect();
+      this.#digAt({ x: event.clientX - box.left, y: event.clientY - box.top });
+    };
+
+    /** Whether the crab can't stand with its feet at a point */
+    #blocker() {
+      const { clientWidth: width, clientHeight: height } = this;
+      const half = this.#crab.offsetWidth / 2;
+      const tall = this.#crab.offsetHeight;
+      const box = this.getBoundingClientRect();
+      const things = IN_THE_WAY.flatMap((name) => {
+        const thing = this.parentElement!.querySelector(name)?.getBoundingClientRect();
+        if (!thing) return [];
+        // The bottom quarter of each paper is under the sand
+        const buried = name === '.dig' ? 0 : thing.height * 0.25;
+        return {
+          left: thing.left - box.left - half * 0.85,
+          right: thing.right - box.left + half * 0.85,
+          top: thing.top - box.top,
+          bottom: thing.bottom - box.top - buried + tall * 0.75,
+        };
+      });
+      // The beach's rounded top corners, the same shape as .sand's border-radius
+      const [left, right] = [width / 2.2, (width * 0.6) / 1.1];
+      const edge = (x: number) => {
+        const [drop, t] =
+          x < left
+            ? [(height * 0.3) / 1.1, (left - x) / left]
+            : [(height * 0.1) / 1.1, Math.max(0, (x - (width - right)) / right)];
+        return drop * (1 - Math.sqrt(Math.max(0, 1 - t * t)));
+      };
+      return ({ x, y }: Point) =>
+        x < half ||
+        x > width - half ||
+        y < edge(x) + 14 ||
+        y > height - 6 ||
+        things.some((t) => x > t.left && x < t.right && y > t.top && y < t.bottom);
+    }
+
+    #route(goal: Point) {
+      const size = { width: this.clientWidth, height: this.clientHeight };
+      return findPath(this.#at, goal, size, this.#blocker());
+    }
+
+    /** A random free spot at least this far away */
+    #somewhere(far: number): Point {
+      const blocked = this.#blocker();
+      for (let tries = 0; tries < 60; tries++) {
+        const spot = {
+          x: Math.random() * this.clientWidth,
+          y: Math.random() * this.clientHeight,
+        };
+        const away = Math.hypot(spot.x - this.#at.x, spot.y - this.#at.y);
+        if (away > far && !blocked(spot)) return spot;
+      }
+      return this.#at;
+    }
+
+    async #digAt(spot: Point) {
+      this.#met = true;
+      const job = ++this.#job;
+      this.#say('');
+      if (!(await this.#walk(spot, job))) return;
+      await this.#dig();
+      if (job !== this.#job) return;
+      const find = this.#finds[this.#next++ % this.#finds.length];
+      this.#say('Dug up: ', find);
+    }
+
+    /** Walks to a spot. False if another trip replaced this one on the way. */
+    async #walk(spot: Point, job: number) {
+      const path = this.#route(spot);
+      if (this.#still.matches) {
+        this.#at = path.at(-1) ?? this.#at;
+        this.#place();
+        return true;
+      }
+      this.#crab.classList.add('walking');
+      let last = performance.now();
+      let sinceTrack = 0;
+      while (path.length) {
+        const now = await new Promise(requestAnimationFrame);
+        if (job !== this.#job) return false;
+        let left = (Math.min(now - last, 100) / 1000) * SPEED;
+        last = now;
+        sinceTrack += left;
+        while (left > 0 && path.length) {
+          const [dx, dy] = [path[0].x - this.#at.x, path[0].y - this.#at.y];
+          const distance = Math.hypot(dx, dy);
+          if (distance <= left) {
+            this.#at = path.shift()!;
+            left -= distance;
+          } else {
+            this.#at = {
+              x: this.#at.x + (dx / distance) * left,
+              y: this.#at.y + (dy / distance) * left,
+            };
+            left = 0;
+          }
+        }
+        this.#place();
+        if (sinceTrack > 16) {
+          sinceTrack = 0;
+          this.#track();
+        }
+      }
+      this.#crab.classList.remove('walking');
+      return true;
+    }
+
+    async #dig() {
+      if (this.#still.matches) return;
+      this.#crab.classList.add('digging');
+      const tracks = this.querySelector('.tracks')!;
+      for (let i = 0; i < 22; i++) {
+        const grain = document.createElement('i');
+        grain.className = 'grain';
+        grain.style.left = `${this.#at.x}px`;
+        grain.style.top = `${this.#at.y - 4}px`;
+        tracks.append(grain);
+        const side = (Math.random() - 0.5) * 110;
+        const up = 18 + Math.random() * 34;
+        grain
+          .animate(
+            [
+              { transform: 'translate(0, 0)', opacity: 1 },
+              { transform: `translate(${side * 0.6}px, ${-up}px)`, opacity: 1, offset: 0.45 },
+              { transform: `translate(${side}px, 4px)`, opacity: 0 },
+            ],
+            { duration: 550, delay: Math.random() * 600, fill: 'both', easing: 'ease-out' },
+          )
+          .finished.then(() => grain.remove());
+      }
+      await new Promise((done) => setTimeout(done, 1100));
+      this.#crab.classList.remove('digging');
+    }
+
+    /** Small dents in the sand that fade away */
+    #track() {
+      const tracks = this.querySelector('.tracks')!;
+      const reach = this.#crab.offsetWidth * 0.3;
+      for (const side of [-1, 1]) {
+        const dent = document.createElement('i');
+        dent.className = 'dent';
+        dent.style.left = `${this.#at.x + side * reach}px`;
+        dent.style.top = `${this.#at.y - 3}px`;
+        tracks.append(dent);
+        dent
+          .animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: 3500 })
+          .finished.then(() => dent.remove());
+      }
+    }
+
+    // Now and then it takes a few steps by itself, unless it's showing a find
+    #wander() {
+      const showing = this.#bubble.querySelector('a');
+      if (this.#still.matches || !this.#visible || document.hidden || showing) return;
+      if (this.#crab.matches('.walking, .digging, :focus-within, :hover')) return;
+      const spot = this.#somewhere(50);
+      const far = Math.hypot(spot.x - this.#at.x, spot.y - this.#at.y);
+      const part = Math.min(1, 140 / (far || 1));
+      this.#walk(
+        {
+          x: this.#at.x + (spot.x - this.#at.x) * part,
+          y: this.#at.y + (spot.y - this.#at.y) * part,
+        },
+        ++this.#job,
+      );
+    }
+
+    #say(text: string, link?: { title: string; href: string }) {
+      this.#bubble.textContent = text;
+      if (link) {
+        const a = document.createElement('a');
+        a.href = link.href;
+        a.textContent = `${link.title} →`;
+        this.#bubble.append(a);
+      }
+      this.#bubble.classList.toggle('shown', text !== '');
+      this.#place();
+    }
+
+    /** After a resize, step off anything the crab is now standing on */
+    #settle() {
+      if (this.#blocker()(this.#at)) this.#at = this.#route(this.#at).at(-1) ?? this.#at;
+      if (!this.#met && this.#blocker()(this.#at)) this.#at = this.#somewhere(0);
+      this.#place();
+    }
+
+    #place() {
+      const { x, y } = this.#at;
+      this.#crab.style.transform = `translate(${x}px, ${y}px) translate(-50%, -96%)`;
+      // The bubble sits above the crab, but never leaves the screen
+      const half = this.#bubble.offsetWidth / 2 + 10;
+      const middle = Math.max(half, Math.min(this.clientWidth - half, x));
+      const top = y - this.#crab.offsetHeight - 6;
+      this.#bubble.style.transform = `translate(${middle}px, ${top}px) translate(-50%, -100%)`;
+    }
+  }
+  customElements.define('crab-bot', CrabBot);
+</script>
+
+<style>
+  /* Covers the sand, but lets clicks through to it */
+  crab-bot {
+    position: absolute;
+    inset: 78% 0 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+  /* It needs JavaScript to move, so without it there's no crab */
+  crab-bot:not(.ready) {
+    display: none;
+  }
+  .crab {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: clamp(58px, 6vw, 84px);
+  }
+  button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 4px;
+    border-radius: 12px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    transition: filter 0.8s;
+  }
+  :global([data-theme='dark']) svg {
+    filter: brightness(0.72) saturate(0.85);
+  }
+
+  .shadow {
+    fill: rgb(50 30 20 / 0.3);
+  }
+  .legs path,
+  .arm,
+  .wire {
+    fill: none;
+    stroke: #55606f;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .wire {
+    stroke-width: 2;
+  }
+  .shell,
+  .pincer {
+    fill: #dd5f3e;
+  }
+  .belly {
+    fill: #a83f2b;
+  }
+  .shine {
+    fill: none;
+    stroke: #ffb196;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .screen {
+    fill: #1c2436;
+  }
+  .eyes {
+    fill: #7ff0e0;
+    transform-origin: 48px 34.5px;
+    animation: blink 5s infinite;
+  }
+  .beacon {
+    fill: #ffd25e;
+    animation: beacon 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,
+    95%,
+    100% {
+      transform: none;
+    }
+    97.5% {
+      transform: scaleY(0.1);
+    }
+  }
+  @keyframes beacon {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  .walking .body {
+    animation: bob 0.24s ease-in-out infinite alternate;
+  }
+  .walking .legs path {
+    transform-origin: 34px 44px;
+    animation: scuttle 0.16s ease-in-out infinite alternate;
+  }
+  .walking .b path {
+    animation-delay: -0.16s;
+  }
+  .digging .body {
+    animation: bob 0.14s ease-in-out infinite alternate;
+  }
+  .digging .claw {
+    animation: scoop 0.2s ease-in-out infinite alternate;
+  }
+  .left {
+    --scoop: -60deg;
+    transform-origin: 28px 38px;
+  }
+  .right {
+    --scoop: 60deg;
+    transform-origin: 68px 38px;
+  }
+  .digging .right {
+    animation-delay: -0.2s;
+  }
+  @keyframes bob {
+    to {
+      transform: translateY(2.5px);
+    }
+  }
+  @keyframes scuttle {
+    from {
+      transform: rotate(-9deg);
+    }
+    to {
+      transform: rotate(9deg);
+    }
+  }
+  @keyframes scoop {
+    to {
+      transform: rotate(var(--scoop));
+    }
+  }
+
+  .tracks :global(i) {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .tracks :global(.dent) {
+    width: 6px;
+    height: 3px;
+    background: #3b2418;
+  }
+  .tracks :global(.grain) {
+    width: 4px;
+    height: 4px;
+    background: #8a6a42;
+  }
+  :global([data-theme='dark']) .tracks :global(.grain) {
+    background: #a9abc0;
+  }
+
+  /* Matches the boat's credit bubble */
+  .bubble {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+    max-width: min(280px, 80vw);
+    margin: 0;
+    padding: 0.45rem 0.8rem;
+    border-radius: 10px;
+    background: rgb(30 25 60 / 0.88);
+    color: #f3ecff;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .bubble.shown {
+    opacity: 1;
+  }
+  .bubble :global(a) {
+    display: inline-block;
+    color: #ffd99a;
+    font-weight: 700;
+    pointer-events: auto;
+  }
+  .bubble :global(a:focus-visible) {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eyes,
+    .beacon {
+      animation: none;
+    }
+    .bubble,
+    svg {
+      transition: none;
+    }
+  }
+</style>

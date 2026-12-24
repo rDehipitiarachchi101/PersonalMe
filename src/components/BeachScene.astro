@@ -3,6 +3,7 @@
 // main cliff, sand). Inspired by 70s/80s airbrush space art.
 // The envelope (contact form) and the crumpled resume (opens the PDF) lie on the sand.
 import { site } from '../data/site';
+import CrabBot from './CrabBot.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
 // The boat's shapes, drawn twice: once as the boat and once flipped as its reflection.
@@ -358,6 +359,7 @@ const boatShapes = [
   </svg>
 
   <div class="sand" aria-hidden="true"></div>
+  <CrabBot />
 
   <a class="dig" href="#experience">
     Dig into my experience and projects <span aria-hidden="true">↓</span>
