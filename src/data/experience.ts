@@ -47,6 +47,14 @@ export const experience: Role[] = [
     projects: ['lean-tracker', 'capsule-lean-sensor'],
   },
   {
+    role: 'Software Engineer Intern',
+    org: 'BloomStreet AI',
+    orgUrl: 'https://www.bloomstreet.ai/',
+    start: '2026-06',
+    summary:
+      'Work on an AI-powered CRM for small businesses. Made large email campaigns reach every recipient, and built the PostgreSQL tables behind email distribution lists (TypeScript, Next.js).',
+  },
+  {
     role: 'Developer',
     org: 'Meal Quest, CBC Hackathon (Spring 2026)',
     start: '2026-04',
