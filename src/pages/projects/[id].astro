@@ -7,6 +7,7 @@ import ThemeToggle from '../../components/ThemeToggle.astro';
 import JudgeTuner from '../../components/JudgeTuner.astro';
 import LeanCameraDemo from '../../components/LeanCameraDemo.astro';
 import LeanSensorDemo from '../../components/LeanSensorDemo.astro';
+import MealQuestDemo from '../../components/MealQuestDemo.astro';
 import PoseLoop from '../../components/PoseLoop.astro';
 import ProjectNav from '../../components/ProjectNav.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
@@ -211,6 +212,7 @@ function youtubeEmbed(link: string) {
       )}
 
       {trace && <RequestTrace trace={trace} />}
+      {project.id === 'meal-quest' && <MealQuestDemo />}
       {project.id === 'eval-noir' && <JudgeTuner />}
       {project.id === 'lean-tracker' && <LeanCameraDemo />}
       {project.id === 'capsule-lean-sensor' && <LeanSensorDemo />}

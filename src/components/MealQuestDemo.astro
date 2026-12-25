@@ -1,0 +1,845 @@
+---
+// "Text with Sage" on the Meal Quest page: move the events in a day's calendar, run the day and
+// answer the coach's texts. How it finds a time to eat is in src/data/mealQuest.ts.
+import { lifestyles } from '../data/mealQuest';
+
+const replies = [
+  { id: 'done', name: 'Done' },
+  { id: 'later', name: 'Later' },
+  { id: 'skip', name: 'Skip' },
+];
+---
+
+<section class="demo" aria-labelledby="sage-title">
+  <h2 id="sage-title">Text with Sage</h2>
+  <p class="intro">
+    Pick a class, drag the events around, then start the day. Sage texts you before each meal. Move
+    something while the day is running and the advice changes with it.
+  </p>
+
+  <meal-quest>
+    <p class="fallback">
+      Turn on JavaScript to try it here. With a flight at 4:00 PM that lands at 9:00 PM, Sage texts
+      at 2:30 PM and suggests picking up a grain bowl by the gate, because there's no gap for dinner
+      later.
+    </p>
+
+    <div class="live">
+      <div class="plan">
+        <fieldset>
+          <legend>Your class</legend>
+          {lifestyles.map(({ id, name, about }, i) => (
+            <label>
+              <input type="radio" name="meal-class" value={id} checked={i === 0} />
+              <span>
+                <b>{name}</b> {about}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div role="group" aria-labelledby="sage-day">
+          <p id="sage-day" class="label">
+            Your day <span>drag an event to move it</span>
+          </p>
+          <div class="day">
+            <div data-events></div>
+            <div class="row">
+              <p>
+                Meals <span data-meal-times></span>
+              </p>
+              <div class="track" data-meals></div>
+            </div>
+            <span class="now-line" data-now-line></span>
+          </div>
+          <p class="hours" aria-hidden="true">
+            <span>7 AM</span>
+            <span>Noon</span>
+            <span>5 PM</span>
+            <span>10 PM</span>
+          </p>
+        </div>
+
+        <div class="buttons">
+          <button type="button" class="main" data-do="run">
+            Start the day
+          </button>
+          <button type="button" data-do="reset">
+            Start over
+          </button>
+        </div>
+        <p class="status" data-status role="status"></p>
+      </div>
+
+      <div class="texts">
+        <div class="phone">
+          <p class="top">
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <rect width="12" height="12" fill="#2f5a3c"></rect>
+              <path fill="#e8b84a" d="M3 1h6v1H3zM5 7h2v1H5z"></path>
+              <path fill="#f6ecd0" d="M2 2h8v3H2z"></path>
+              <path fill="#2b1d18" d="M3 4h1v1H3zM8 4h1v1H8z"></path>
+              <path fill="#6fa05a" d="M2 5h8v1H2z"></path>
+              <path fill="#1b2e22" d="M2 9h8v2H2z"></path>
+            </svg>
+            <b>Sage</b>
+            <span data-clock></span>
+          </p>
+          <div class="log" data-log role="log" aria-label="Texts with Sage" tabindex="0"></div>
+          <div class="replies" role="group" aria-label="Reply to Sage">
+            {replies.map(({ id, name }) => (
+              <button type="button" data-reply={id} disabled>
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p class="xp">
+          <span>XP</span>
+          <span class="bar">
+            <i data-xp-bar></i>
+          </span>
+          <strong data-xp>0</strong>
+        </p>
+      </div>
+    </div>
+  </meal-quest>
+
+  <p class="credit">
+    In the app, Claude wrote each text from your real calendar and the places near you. This version
+    runs on simple rules with made-up places, and nothing you do here is sent anywhere. The three
+    replies are the ones I built for WhatsApp, simplified.
+  </p>
+</section>
+
+<script>
+  import {
+    DAY,
+    EATING,
+    STEP,
+    blockedFrom,
+    clock,
+    endOf,
+    lifestyles,
+    planMeal,
+    type CalendarEvent,
+    type Lifestyle,
+    type MealId,
+    type MealPlan,
+  } from '../data/mealQuest';
+
+  const MEALS: MealId[] = ['lunch', 'dinner'];
+  const REWARD = 80; // XP for a meal quest on the dashboard
+  const SPEED = 60; // minutes a second
+  const across = (time: number) => (time - DAY.start) / (DAY.end - DAY.start);
+  const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+  interface Meal {
+    // "full" means the day has no room left for it
+    state: 'waiting' | 'asked' | 'done' | 'skipped' | 'full';
+    plan?: MealPlan;
+    /** After "Later": nothing before this time */
+    after: number;
+  }
+
+  class MealQuestDemo extends HTMLElement {
+    #life!: Lifestyle;
+    #meals!: Record<MealId, Meal>;
+    #now = DAY.start;
+    #xp = 0;
+    #running = false;
+    #visible = false;
+    #frame = 0;
+    #instant = matchMedia('(prefers-reduced-motion: reduce)');
+    #seen = new IntersectionObserver(([entry]) => {
+      this.#visible = entry.isIntersecting;
+      this.#play();
+    });
+
+    connectedCallback() {
+      this.classList.add('ready');
+      this.addEventListener('click', (event) => {
+        const button = (event.target as Element).closest('button');
+        if (button?.dataset.do === 'run') this.#toggle();
+        if (button?.dataset.do === 'reset') this.#reset();
+        if (button?.dataset.reply) this.#reply(button.dataset.reply);
+      });
+      this.addEventListener('input', (event) => {
+        const input = event.target as HTMLInputElement;
+        if (input.type === 'range') this.#move(input);
+        else this.#reset();
+      });
+      // Wait until an event is let go before texting about it
+      this.addEventListener('change', (event) => {
+        if ((event.target as HTMLInputElement).type === 'range') this.#dayChanged();
+      });
+      this.#reset();
+      this.#seen.observe(this);
+    }
+
+    disconnectedCallback() {
+      cancelAnimationFrame(this.#frame);
+      this.#seen.disconnect();
+    }
+
+    get #asked() {
+      return MEALS.find((meal) => this.#meals[meal].state === 'asked');
+    }
+    get #started() {
+      return this.#now > DAY.start || this.#running;
+    }
+    get #over() {
+      return this.#now >= DAY.end;
+    }
+
+    #find<T extends Element = HTMLElement>(name: string) {
+      return this.querySelector<T>(`[data-${name}]`)!;
+    }
+
+    #reset() {
+      const chosen = this.querySelector<HTMLInputElement>('[name="meal-class"]:checked')!.value;
+      // A copy, so moving an event doesn't change the class itself
+      this.#life = structuredClone(lifestyles.find(({ id }) => id === chosen)!);
+      this.#find('events').replaceChildren(...this.#life.events.map((event) => this.#row(event)));
+      this.#clearDay();
+    }
+
+    // Back to the morning, keeping the calendar as it is
+    #clearDay() {
+      this.#now = DAY.start;
+      this.#xp = 0;
+      this.#running = false;
+      this.#meals = {
+        lunch: { state: 'waiting', after: 0 },
+        dinner: { state: 'waiting', after: 0 },
+      };
+      this.#find('log').replaceChildren();
+      this.#replan();
+      this.#play();
+    }
+
+    #row(event: CalendarEvent) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = '<p><b></b> <span></span></p><div class="track"><input type="range" /></div>';
+      row.dataset.event = event.id;
+      row.querySelector('b')!.textContent = capital(event.name);
+      const input = row.querySelector('input')!;
+      input.min = String(DAY.start);
+      input.max = String(DAY.end - event.length);
+      input.step = String(STEP);
+      input.value = String(event.start);
+      input.setAttribute('aria-label', capital(event.name));
+      // The handle is as wide as the event is long, so the slider looks like a calendar
+      input.style.setProperty('--length', String(event.length / (DAY.end - DAY.start)));
+      return row;
+    }
+
+    #move(input: HTMLInputElement) {
+      const id = input.closest<HTMLElement>('[data-event]')!.dataset.event;
+      const event = this.#life.events.find((e) => e.id === id)!;
+      const soonest = this.#started && !this.#over ? this.#now + STEP + (event.boarding ?? 0) : 0;
+      event.start = Math.max(Number(input.value), Math.ceil(soonest / STEP) * STEP);
+      event.start = Math.min(event.start, Number(input.max));
+      input.value = String(event.start);
+      this.#replan();
+    }
+
+    #dayChanged() {
+      if (this.#over) return this.#clearDay();
+      const asked = this.#asked;
+      if (asked) {
+        const meal = this.#meals[asked];
+        const before = meal.plan?.text;
+        meal.plan = planMeal(this.#life, asked, Math.max(this.#now, meal.after));
+        if (meal.plan && meal.plan.text !== before)
+          this.#say(`Your day changed. ${meal.plan.text}`);
+        if (!meal.plan) this.#noRoom(asked);
+      }
+      this.#replan();
+      this.#play();
+    }
+
+    // Finds a time for every meal that hasn't been texted about yet
+    #replan() {
+      let free = this.#now;
+      for (const id of MEALS) {
+        const meal = this.#meals[id];
+        // A full day may have room again once something has moved
+        if (meal.state === 'waiting' || meal.state === 'full') {
+          meal.plan = planMeal(this.#life, id, Math.max(free, meal.after));
+          if (meal.plan) meal.state = 'waiting';
+        }
+        if (meal.plan) free = Math.max(free, meal.plan.at + EATING);
+      }
+      this.#draw();
+    }
+
+    #toggle() {
+      if (this.#over) this.#clearDay();
+      this.#running = !this.#running;
+      this.#play();
+      // On a phone the texts are below the calendar
+      if (this.#running)
+        this.querySelector('.phone')!.scrollIntoView({
+          block: 'nearest',
+          behavior: this.#instant.matches ? 'instant' : 'smooth',
+        });
+    }
+
+    // Runs only while the demo is on screen, and waits while Sage has an unanswered text
+    #play() {
+      cancelAnimationFrame(this.#frame);
+      this.#draw();
+      if (!this.#running || !this.#visible || this.#asked) return;
+      let last = performance.now();
+      const tick = (time: number) => {
+        // After a hidden tab, carry on from here instead of catching up
+        const minutes = (Math.min(time - last, 100) / 1000) * SPEED;
+        last = time;
+        this.#advance(this.#instant.matches ? DAY.end : this.#now + minutes);
+        this.#draw();
+        if (this.#running && !this.#asked) this.#frame = requestAnimationFrame(tick);
+      };
+      this.#frame = requestAnimationFrame(tick);
+    }
+
+    #advance(to: number) {
+      for (const id of MEALS) {
+        const meal = this.#meals[id];
+        if (meal.state !== 'waiting') continue;
+        if (!meal.plan) {
+          this.#noRoom(id);
+          continue;
+        }
+        const textAt = Math.max(meal.plan.textAt, meal.after - EATING);
+        if (textAt <= to) {
+          this.#now = Math.max(this.#now, textAt);
+          meal.state = 'asked';
+          this.#say(meal.plan.text);
+          return;
+        }
+      }
+      this.#now = Math.min(to, DAY.end);
+      if (this.#over) this.#running = false;
+    }
+
+    #noRoom(id: MealId) {
+      this.#meals[id].state = 'full';
+      this.#say(`I can't find a gap for ${id} today. Move something and I'll look again.`);
+    }
+
+    #reply(answer: string) {
+      const id = this.#asked;
+      if (!id) return;
+      const meal = this.#meals[id];
+      const plan = meal.plan!;
+      this.#say(capital(answer), true);
+      this.#running = true;
+      if (answer === 'done') {
+        meal.state = 'done';
+        this.#xp += REWARD;
+        this.#now = Math.max(this.#now, Math.min(plan.at + EATING, DAY.end));
+        this.#say(`Nice. That's ${REWARD} XP.`);
+      } else if (answer === 'skip') {
+        meal.state = 'skipped';
+        meal.plan = undefined;
+        this.#say(`OK, skipping ${id}. No XP for this one.`);
+      } else {
+        meal.after = plan.at + EATING;
+        meal.plan = planMeal(this.#life, id, meal.after);
+        if (meal.plan) {
+          meal.state = 'waiting';
+          this.#say(`OK. The next good time is ${clock(meal.plan.at)}, so I'll text you again.`);
+        } else {
+          meal.state = 'full';
+          this.#say(`That was the last gap for ${id} today, so grab something small when you can.`);
+        }
+      }
+      this.#replan();
+      // The buttons switch off now, so keep keyboard users in the conversation
+      this.#find('log').focus({ preventScroll: true });
+      this.#play();
+    }
+
+    #say(text: string, mine = false) {
+      const log = this.#find('log');
+      const bubble = document.createElement('p');
+      bubble.className = mine ? 'mine' : 'sage';
+      const from = document.createElement('span');
+      from.className = 'visually-hidden';
+      from.textContent = mine ? 'You: ' : 'Sage: ';
+      const time = document.createElement('small');
+      time.textContent = clock(this.#now);
+      bubble.append(from, text, ' ', time);
+      log.append(bubble);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    #draw() {
+      const asked = this.#asked;
+      this.#find('clock').textContent = clock(this.#now);
+      this.#find('now-line').style.left = `${across(this.#now) * 100}%`;
+      this.#find('now-line').hidden = !this.#started;
+
+      for (const event of this.#life.events) {
+        const row = this.querySelector(`[data-event="${event.id}"]`)!;
+        const input = row.querySelector('input')!;
+        const times = `${clock(event.start)} to ${clock(endOf(event))}`;
+        row.querySelector('span')!.textContent = times;
+        input.setAttribute('aria-valuetext', times);
+        // Once it has started, it can't be moved
+        input.disabled = this.#started && !this.#over && blockedFrom(event) <= this.#now;
+      }
+
+      const planned = MEALS.flatMap((id) => this.#meals[id].plan ?? []);
+      this.#find('meals').replaceChildren(
+        ...planned.map((plan) => {
+          const mark = document.createElement('i');
+          mark.className = this.#meals[plan.meal].state;
+          mark.style.left = `${across(plan.at) * 100}%`;
+          return mark;
+        }),
+      );
+      this.#find('meal-times').textContent = planned
+        .map(({ meal, at, toGo }) => `${meal} ${clock(at)}${toGo ? ' to go' : ''}`)
+        .join(', ');
+
+      for (const button of this.querySelectorAll<HTMLButtonElement>('[data-reply]'))
+        button.disabled = !asked;
+      this.querySelector('[data-do="run"]')!.textContent = this.#over
+        ? 'Run it again'
+        : this.#running
+          ? 'Pause'
+          : this.#started
+            ? 'Keep going'
+            : 'Start the day';
+      this.#status(
+        asked
+          ? 'Sage is waiting for your reply.'
+          : this.#over
+            ? `Day over: ${this.#xp} of ${MEALS.length * REWARD} XP. Move something and try again.`
+            : '',
+      );
+      this.#find('xp').textContent = String(this.#xp);
+      this.#find('xp-bar').style.width = `${(this.#xp / (MEALS.length * REWARD)) * 100}%`;
+    }
+
+    #status(text: string) {
+      const status = this.#find('status');
+      // Only when it changes, so screen readers don't repeat it on every frame
+      if (status.textContent !== text) status.textContent = text;
+    }
+  }
+  customElements.define('meal-quest', MealQuestDemo);
+</script>
+
+<style>
+  .demo {
+    --on-accent: #fff;
+    --event: #3f6f9f;
+    --meal: #b4631a;
+    margin: clamp(2rem, 6vw, 3rem) 0 0;
+  }
+  :global([data-theme='dark']) .demo {
+    --on-accent: #1e1b32;
+    --event: #6fa3d4;
+    --meal: #e8b84a;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  p {
+    margin: 0;
+  }
+  .intro {
+    max-width: 44rem;
+    margin: 0.4rem 0 0;
+  }
+  .credit {
+    max-width: 44rem;
+    margin: 0.8rem 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  meal-quest {
+    display: block;
+    margin: 1rem 0 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  /* The controls do nothing without JavaScript, so they wait for it */
+  .live,
+  .ready .fallback {
+    display: none;
+  }
+  .ready .live {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+    gap: 1.25rem 1.75rem;
+  }
+  .plan {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend,
+  .label {
+    margin-bottom: 0.4rem;
+    padding: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .label span {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  label {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    background: var(--chip);
+    font-size: 0.88rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  label:has(:checked) {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  label:has(:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  label b {
+    display: block;
+    font-size: 0.95rem;
+  }
+  [type='radio'] {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0.15rem 0 0;
+    accent-color: var(--accent);
+  }
+
+  .day {
+    position: relative;
+  }
+  .day :global(.row) {
+    margin-bottom: 0.5rem;
+  }
+  .day :global(.row p) {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .day :global(.row p span) {
+    color: var(--muted);
+  }
+  .row p {
+    font-weight: 700;
+  }
+  .row p span {
+    font-weight: 400;
+  }
+  .day :global(.track) {
+    position: relative;
+    height: 2.1rem;
+    border-radius: 6px;
+    background: var(--chip);
+    container-type: inline-size;
+  }
+  .day :global(input) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: grab;
+    /* Dragging sideways moves the event; up and down still scrolls the page */
+    touch-action: pan-y;
+  }
+  .day :global(input::-webkit-slider-runnable-track) {
+    height: 100%;
+  }
+  .day :global(input::-webkit-slider-thumb) {
+    width: calc(var(--length) * 100cqi);
+    height: 100%;
+    border: 0;
+    border-radius: 6px;
+    background: var(--event);
+    appearance: none;
+  }
+  .day :global(input::-moz-range-thumb) {
+    width: calc(var(--length) * 100cqi);
+    height: 100%;
+    border: 0;
+    border-radius: 6px;
+    background: var(--event);
+  }
+  .day :global(input:focus-visible) {
+    border-radius: 6px;
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .day :global(input:disabled) {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .day [data-meals] {
+    height: 1.1rem;
+  }
+  .day :global([data-meals] i) {
+    position: absolute;
+    top: 0;
+    width: calc(100% / 30);
+    height: 100%;
+    border-radius: 4px;
+    background: var(--meal);
+  }
+  .day :global([data-meals] i.done) {
+    background: #3f9d62;
+  }
+  .now-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--ink);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .now-line[hidden] {
+    display: none;
+  }
+  .hours {
+    position: relative;
+    height: 1.3rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .hours span {
+    position: absolute;
+    left: 0;
+  }
+  .hours span:nth-child(2) {
+    left: calc(100% * 5 / 15);
+    translate: -50%;
+  }
+  .hours span:nth-child(3) {
+    left: calc(100% * 10 / 15);
+    translate: -50%;
+  }
+  .hours span:nth-child(4) {
+    right: 0;
+    left: auto;
+  }
+
+  .buttons,
+  .replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--chip);
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.main {
+    min-width: 8.5rem;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  button:focus-visible,
+  .log:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .status {
+    min-height: 1.5em;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  /* The phone keeps the game's greens in both themes */
+  .phone {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: 27rem;
+    /* Clear of the floating bar when scrolled into view */
+    scroll-margin: 1rem 0 6rem;
+    border: 6px solid #1c1822;
+    border-radius: 26px;
+    background: #efe5cb;
+    color: #2b1d18;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    background: #1f3a2a;
+    color: #f6ecd0;
+  }
+  .top svg {
+    width: 2rem;
+    height: 2rem;
+    shape-rendering: crispEdges;
+  }
+  .top span {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9rem;
+  }
+  .log {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-height: 0;
+    padding: 0.8rem 0.7rem;
+    overflow-y: auto;
+  }
+  .log:empty::before {
+    margin: auto;
+    max-width: 14rem;
+    font-size: 0.9rem;
+    text-align: center;
+    color: #6b5844;
+    content: 'Sage texts you here once the day starts.';
+  }
+  .log :global(p) {
+    max-width: 85%;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .log :global(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .log :global(.sage) {
+    align-self: flex-start;
+    border-top-left-radius: 2px;
+    background: #fffaf0;
+  }
+  .log :global(.mine) {
+    align-self: flex-end;
+    border-top-right-radius: 2px;
+    background: #cfe5bd;
+  }
+  .log :global(small) {
+    font-size: 0.72rem;
+    color: #6b5844;
+    white-space: nowrap;
+  }
+  .replies {
+    flex-wrap: nowrap;
+    padding: 0.6rem 0.7rem 0.8rem;
+  }
+  .replies button {
+    flex: 1;
+    padding: 0.4rem;
+    border: 2px solid #2b1d18;
+    border-radius: 4px;
+    background: #9cc182;
+    color: #2b1d18;
+  }
+  .replies [data-reply='later'] {
+    background: #93bddd;
+  }
+  .replies [data-reply='skip'] {
+    background: #eeb4b4;
+  }
+  .replies button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .xp {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .bar {
+    flex: 1;
+    height: 0.9rem;
+    padding: 2px;
+    border: 2px solid var(--ink);
+  }
+  .bar i {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--meal);
+    transition: width 0.4s steps(8);
+  }
+  .xp strong {
+    min-width: 2rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 760px) {
+    .ready .live {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .phone {
+      height: 24rem;
+    }
+  }
+  @media (max-width: 520px) {
+    label {
+      position: relative;
+      padding: 0.55rem 0.7rem;
+    }
+    /* The outline already shows which one is chosen */
+    [type='radio'] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar i {
+      transition: none;
+    }
+  }
+</style>
