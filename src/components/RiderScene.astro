@@ -1,6 +1,7 @@
 ---
 // The rider and horse from behind, with the Capsule on the rider's back. Whoever uses this moves
 // [data-body] up and down, and turns [data-rider] around the hips at (120, 142).
+// The "signal" slot is drawn around the Capsule, at (120, 109), and moves with the rider.
 ---
 
 <svg viewBox="0 0 240 250" aria-hidden="true">
@@ -29,6 +30,7 @@
       <rect class="skin" x="114" y="76" width="12" height="14" rx="4"></rect>
       <circle class="skin" cx="120" cy="67" r="14"></circle>
       <path class="helmet" d="M103 68 A17 17 0 0 1 137 68Z"></path>
+      <slot name="signal" />
       <rect class="capsule" x="111" y="100" width="18" height="18" rx="5"></rect>
       <circle class="light" cx="120" cy="109" r="3.5"></circle>
     </g>
