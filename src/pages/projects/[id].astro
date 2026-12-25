@@ -4,6 +4,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ThemeToggle from '../../components/ThemeToggle.astro';
+import ByteFightDemo from '../../components/ByteFightDemo.astro';
 import JudgeTuner from '../../components/JudgeTuner.astro';
 import LeanCameraDemo from '../../components/LeanCameraDemo.astro';
 import LeanSensorDemo from '../../components/LeanSensorDemo.astro';
@@ -213,6 +214,7 @@ function youtubeEmbed(link: string) {
 
       {trace && <RequestTrace trace={trace} />}
       {project.id === 'meal-quest' && <MealQuestDemo />}
+      {project.id === 'bytefight-agent' && <ByteFightDemo />}
       {project.id === 'eval-noir' && <JudgeTuner />}
       {project.id === 'lean-tracker' && <LeanCameraDemo />}
       {project.id === 'capsule-lean-sensor' && <LeanSensorDemo />}

@@ -1,0 +1,860 @@
+---
+// "Watch it play" on the ByteFight page: my agent plays a live game, then as many as you like to
+// measure its win rate. The game and the players are in src/data/bytefight.ts.
+import { SQUARES } from '../data/bytefight';
+---
+
+<section class="demo" aria-labelledby="bytefight-title">
+  <h2 id="bytefight-title">Watch it play</h2>
+  <p class="intro">
+    This is my agent, playing a new game in your browser. It paints squares, then rolls carpet over
+    them, and longer carpets score more. The dots show where it thinks the rat is.
+  </p>
+
+  <byte-fight>
+    <p class="fallback">Turn on JavaScript to watch a game.</p>
+
+    <div class="live">
+      <div class="game">
+        <div class="board" data-board role="img" aria-label="The board">
+          {Array.from({ length: SQUARES }, () => (
+            <span>
+              <i />
+            </span>
+          ))}
+          <svg viewBox="0 0 8 8" aria-hidden="true">
+            <polyline class="plan" data-plan></polyline>
+            <rect class="guessed" data-guessed width="0.9" height="0.9" rx="0.12"></rect>
+            <g class="rat" data-rat>
+              <path class="tail" d="M0.22 0.1q0.2 0.06 0.16-0.16"></path>
+              <ellipse rx="0.24" ry="0.15" cy="0.07"></ellipse>
+              <circle cx="-0.12" cy="-0.09" r="0.08"></circle>
+              <circle class="eye" cx="-0.17" cy="0.04" r="0.025"></circle>
+            </g>
+          </svg>
+          <b class="worker one" data-agent>
+            A
+          </b>
+          <b class="worker two" data-greedy>
+            G
+          </b>
+        </div>
+        <ul class="key">
+          <li>
+            <i class="primed"></i>Painted
+          </li>
+          <li>
+            <i class="carpet"></i>Carpet
+          </li>
+          <li>
+            <i class="blocked"></i>Blocked
+          </li>
+          <li>
+            <i class="maybe"></i>Rat might be here
+          </li>
+          <li>
+            <i class="next"></i>Agent's plan
+          </li>
+        </ul>
+      </div>
+
+      <div class="side">
+        <dl class="score">
+          <div>
+            <dt>
+              <b class="one">A</b> My agent
+            </dt>
+            <dd data-agent-points>0</dd>
+          </div>
+          <div>
+            <dt>
+              <b class="two">G</b> Greedy player
+            </dt>
+            <dd data-greedy-points>0</dd>
+          </div>
+        </dl>
+        <p class="left" data-left></p>
+
+        <div class="thought">
+          <h3>What it's thinking</h3>
+          <p data-thought></p>
+          <p class="numbers">
+            <span>
+              <strong data-depth>0</strong> moves ahead
+            </span>
+            <span>
+              <strong data-positions>0</strong> positions
+            </span>
+          </p>
+        </div>
+
+        <div class="thought">
+          <h3>Where's the rat?</h3>
+          <div class="meter" aria-hidden="true">
+            <i data-chance></i>
+          </div>
+          <p>
+            It's <strong data-guess>0%</strong> sure of its best guess. It guesses at 83%.
+          </p>
+        </div>
+
+        <div class="buttons">
+          <button type="button" class="main" data-do="play">
+            Pause
+          </button>
+          <button type="button" data-do="step">
+            Next turn
+          </button>
+          <button type="button" data-do="new">
+            New game
+          </button>
+        </div>
+        <label class="check">
+          <input type="checkbox" checked data-show-rat />
+          Show the rat (neither player can see it)
+        </label>
+        <p class="result" data-result role="status"></p>
+      </div>
+    </div>
+
+    <div class="live many">
+      <div>
+        <h3>One game could be luck</h3>
+        <p>
+          The boards and the rat are random, so this plays many games and counts the wins. That's a
+          Monte Carlo estimate: the more games, the closer the line gets to the real win rate.
+        </p>
+      </div>
+      <canvas data-chart role="img" aria-label="The win rate after each game"></canvas>
+      <div class="many-foot">
+        <button type="button" class="main" data-do="many">
+          Play 200 games
+        </button>
+        <p data-tally>Takes about 20 seconds. The agent gets 2 ms a move here.</p>
+        <p class="visually-hidden" data-many-status role="status"></p>
+      </div>
+    </div>
+  </byte-fight>
+
+  <h3 class="how">The math behind it</h3>
+  <dl class="math">
+    <div>
+      <dt>Where's the rat?</dt>
+      <dd>
+        <code>chance it moved here × chance of that noise here × chance of that distance</code>
+        Worked out for all 64 squares every turn, then scaled to add up to 100%. The rat squeaks on
+        bare floor, scratches under paint and squeals under carpet, but only most of the time.
+      </dd>
+    </div>
+    <div>
+      <dt>Should it guess?</dt>
+      <dd>
+        <code>4p − 2(1 − p)</code>A right guess scores 4 and a wrong one loses 2, so a guess breaks
+        even when the chance p is 33%. A guess also uses up the turn, so the agent waits until it's
+        worth more than 3 points, which takes 83%.
+      </dd>
+    </div>
+    <div>
+      <dt>Which move?</dt>
+      <dd>
+        <code>value of a move = −(the other player's best value after it)</code>
+        It works this out 2 moves ahead, then 3, then 4, until time runs out, and skips any branch
+        that can't change the answer.
+      </dd>
+    </div>
+    <div>
+      <dt>How sure is the win rate?</dt>
+      <dd>
+        <code>margin ≈ 1.96 × √(w(1 − w) / games)</code>
+        That's the shaded band, where w is the win rate so far. Halving the band takes four times as
+        many games.
+      </dd>
+    </div>
+  </dl>
+
+  <p class="credit">
+    The agent here is my last Python version moved to TypeScript, with the same scoring weights. The
+    greedy player is a simple one I made for this page, and the rat's paths are made up. The 80% at
+    the top is from matches against the course's own bot, so expect a different number here.
+  </p>
+</section>
+
+<script>
+  import { Kind } from '../data/bytefight';
+  import type { Answer, Order, View } from '../data/bytefight.worker';
+
+  const THINK = 60; // ms for each of the live agent's moves
+  const BATCH = 200; // games
+  const QUICK = 2; // ms a move in those games
+
+  const startWorker = () =>
+    new Worker(new URL('../data/bytefight.worker.ts', import.meta.url), { type: 'module' });
+  const percent = (part: number) => `${Math.round(part * 100)}%`;
+
+  /** The range the true rate is in 95% of the time (the Wilson interval, which suits few games) */
+  function range(wins: number, games: number) {
+    const z = 1.96;
+    const rate = wins / games;
+    const middle = rate + (z * z) / (2 * games);
+    const spread = z * Math.sqrt((rate * (1 - rate)) / games + (z * z) / (4 * games * games));
+    const scale = 1 + (z * z) / games;
+    return [(middle - spread) / scale, (middle + spread) / scale];
+  }
+
+  class ByteFightDemo extends HTMLElement {
+    #game?: Worker;
+    #view?: View;
+    #playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    #visible = false;
+    #busy = false;
+    #timer = 0;
+
+    #many?: Worker;
+    #wins: number[] = []; // after each game
+    #draws = 0;
+    #goal = 0;
+
+    #find = <T extends Element = HTMLElement>(name: string) =>
+      this.querySelector<T>(`[data-${name}]`)!;
+
+    connectedCallback() {
+      if (!('Worker' in window)) return;
+      this.classList.add('ready');
+      this.addEventListener('click', ({ target }) => {
+        const action = (target as Element).closest<HTMLElement>('[data-do]')?.dataset.do;
+        if (action === 'play') this.#setPlaying(!this.#playing);
+        else if (action === 'step') {
+          this.#setPlaying(false);
+          if (this.#view?.over) this.#newGame();
+          else this.#turn();
+        } else if (action === 'new') this.#newGame();
+        else if (action === 'many') this.#toggleMany();
+      });
+      const show = this.#find<HTMLInputElement>('show-rat');
+      const showRat = () => this.#find('board').classList.toggle('rat-shown', show.checked);
+      show.addEventListener('change', showRat);
+      showRat();
+      this.#setPlaying(this.#playing);
+
+      new IntersectionObserver(([{ isIntersecting }]) => {
+        this.#visible = isIntersecting;
+        if (isIntersecting && !this.#game) {
+          this.#game = startWorker();
+          this.#game.addEventListener('message', ({ data }: MessageEvent<Answer>) => {
+            if ('view' in data) this.#show(data.view);
+          });
+          this.#newGame();
+        } else this.#schedule();
+      }).observe(this.#find('board'));
+      document.addEventListener('visibilitychange', () => this.#schedule());
+      new ResizeObserver(() => this.#draw()).observe(this.#find('chart'));
+      // The chart's colors come from the theme
+      new MutationObserver(() => this.#draw()).observe(document.documentElement, {
+        attributeFilter: ['data-theme'],
+      });
+    }
+
+    // ---- The live game ----
+
+    #ask(order: Order) {
+      this.#busy = true;
+      this.#game?.postMessage(order);
+    }
+    #newGame() {
+      clearTimeout(this.#timer);
+      this.#ask({ ask: 'game', seed: Math.floor(Math.random() * 1e9) });
+    }
+    #turn() {
+      if (!this.#busy) this.#ask({ ask: 'turn', ms: THINK });
+    }
+    #setPlaying(playing: boolean) {
+      this.#playing = playing;
+      this.querySelector('[data-do="play"]')!.textContent = playing ? 'Pause' : 'Play';
+      this.#schedule();
+    }
+    #schedule() {
+      clearTimeout(this.#timer);
+      if (!this.#playing || !this.#visible || document.hidden || !this.#view || this.#busy) return;
+      const { over, last } = this.#view;
+      if (over) this.#timer = window.setTimeout(() => this.#newGame(), 6000);
+      else {
+        // Longer after the agent's moves, and longest after a guess, so there's time to see them
+        const wait = last?.kind === Kind.Guess ? 1800 : last?.byAgent ? 900 : 500;
+        this.#timer = window.setTimeout(() => this.#turn(), wait);
+      }
+    }
+
+    #show(view: View) {
+      this.#busy = false;
+      this.#view = view;
+      const { floor, agent, greedy, belief, guess, last, over } = view;
+      const names = ['', 'primed', 'carpet', 'blocked'];
+      this.querySelectorAll<HTMLElement>('[data-board] > span').forEach((square, i) => {
+        square.className = names[floor[i]];
+        // The dot's area is the chance
+        square.style.setProperty('--chance', Math.sqrt(belief[i]).toFixed(3));
+      });
+      for (const [name, player] of Object.entries({ agent, greedy })) {
+        const worker = this.#find(name);
+        worker.style.setProperty('--x', String(player.at % 8));
+        worker.style.setProperty('--y', String(player.at >> 3));
+        this.#find(`${name}-points`).textContent = String(player.points);
+      }
+      this.#find('left').textContent = over
+        ? 'Game over'
+        : `Turn ${41 - Math.max(agent.left, greedy.left)} of 40`;
+
+      const middle = (square: number) => [(square % 8) + 0.5, (square >> 3) + 0.5];
+      this.#find('rat').setAttribute('transform', `translate(${middle(view.rat)})`);
+      const guessed = this.#find('guessed');
+      guessed.classList.toggle('shown', last?.kind === Kind.Guess);
+      if (last?.kind === Kind.Guess) {
+        guessed.classList.toggle('caught', last.caught);
+        guessed.setAttribute('x', String((last.detail % 8) + 0.05));
+        guessed.setAttribute('y', String((last.detail >> 3) + 0.05));
+      }
+
+      if (!last) {
+        this.#find('plan').setAttribute('points', '');
+        this.#find('thought').textContent = 'A new game is about to start.';
+        this.#find('depth').textContent = this.#find('positions').textContent = '0';
+        this.#find('result').textContent = '';
+      } else if (last.byAgent) {
+        this.#find('plan').setAttribute('points', last.plan.map(middle).join(' '));
+        this.#find('thought').textContent = this.#explain(last);
+        this.#find('depth').textContent = String(last.depth);
+        this.#find('positions').textContent = last.positions.toLocaleString('en-US');
+      }
+      this.#find('guess').textContent = percent(guess.chance);
+      this.#find('chance').style.width = percent(guess.chance);
+      if (over) {
+        const lead = agent.points - greedy.points;
+        this.#find('result').textContent =
+          lead === 0
+            ? `A draw, ${agent.points} each.`
+            : `${lead > 0 ? 'My agent' : 'The greedy player'} won, ${Math.max(agent.points, greedy.points)} to ${Math.min(agent.points, greedy.points)}.`;
+      }
+      this.#schedule();
+    }
+
+    #explain({ kind, why, detail, caught }: NonNullable<View['last']>) {
+      if (kind === Kind.Guess) {
+        const result = caught ? 'Caught it, +4.' : 'Wrong, −2.';
+        return `${why === 'stuck' ? 'No moves left, so it guessed.' : 'Sure enough to guess.'} ${result}`;
+      }
+      if (kind === Kind.Carpet)
+        return why === 'carpet'
+          ? `Rolled a ${detail}-square carpet without searching, because waiting wasn't worth it.`
+          : `Rolled a ${detail}-square carpet.`;
+      return kind === Kind.Paint ? 'Painted a square, +1.' : 'Moved without painting.';
+    }
+
+    // ---- Many games ----
+
+    #toggleMany() {
+      if (this.#many) return this.#stopMany();
+      this.#goal = this.#wins.length + BATCH;
+      this.#many = startWorker();
+      this.#many.addEventListener('message', ({ data }: MessageEvent<Answer>) => {
+        if (!this.#many || !('lead' in data)) return;
+        this.#wins.push((this.#wins.at(-1) ?? 0) + Number(data.lead > 0));
+        this.#draws += Number(data.lead === 0);
+        if (this.#wins.length >= this.#goal) this.#stopMany();
+        else this.#tally();
+      });
+      this.#many.postMessage({ ask: 'games', ms: QUICK } satisfies Order);
+      this.querySelector('[data-do="many"]')!.textContent = 'Stop';
+      this.#draw();
+    }
+    #stopMany() {
+      this.#many?.terminate();
+      this.#many = undefined;
+      const button = this.querySelector('[data-do="many"]')!;
+      button.textContent = this.#wins.length ? `Play ${BATCH} more` : `Play ${BATCH} games`;
+      this.#goal = this.#wins.length;
+      this.#tally();
+      if (this.#wins.length)
+        this.#find('many-status').textContent = this.#find('tally').textContent;
+    }
+    #tally() {
+      const games = this.#wins.length;
+      if (games) {
+        const wins = this.#wins[games - 1];
+        const [low, high] = range(wins, games).map(percent);
+        const draws = this.#draws === 1 ? '1 draw' : `${this.#draws} draws`;
+        this.#find('tally').innerHTML =
+          `<strong>${percent(wins / games)}</strong> won: ${wins} of ${games}, with ${draws}. ` +
+          `The real rate is probably between ${low} and ${high}.`;
+      }
+      this.#draw();
+    }
+
+    #draw() {
+      const canvas = this.#find<HTMLCanvasElement>('chart');
+      const { clientWidth: width, clientHeight: height } = canvas;
+      if (!width) return;
+      const sharp = devicePixelRatio || 1;
+      canvas.width = width * sharp;
+      canvas.height = height * sharp;
+      const pen = canvas.getContext('2d')!;
+      pen.scale(sharp, sharp);
+      const style = getComputedStyle(canvas);
+      const color = (name: string) => style.getPropertyValue(name);
+      const [left, right, top, bottom] = [44, width - 14, 14, height - 26];
+      const most = Math.max(BATCH, this.#goal, this.#wins.length);
+      const x = (game: number) => left + ((right - left) * (game - 1)) / (most - 1);
+      const y = (rate: number) => bottom - (bottom - top) * rate;
+
+      pen.font = `13px ${style.fontFamily}`;
+      pen.fillStyle = color('--muted');
+      pen.strokeStyle = color('--rule');
+      pen.textAlign = 'right';
+      pen.textBaseline = 'middle';
+      for (const rate of [0, 0.5, 1]) {
+        pen.fillText(percent(rate), left - 8, y(rate));
+        pen.beginPath();
+        pen.moveTo(left, y(rate));
+        pen.lineTo(right, y(rate));
+        pen.stroke();
+      }
+      pen.textBaseline = 'alphabetic';
+      pen.fillText(`${most} games`, right, height - 7);
+      pen.textAlign = 'left';
+      pen.fillText('Games won', left, height - 7);
+      if (!this.#wins.length) return;
+
+      const ranges = this.#wins.map((wins, i) => range(wins, i + 1));
+      pen.fillStyle = color('--one');
+      pen.globalAlpha = 0.22;
+      pen.beginPath();
+      ranges.forEach(([low], i) => pen.lineTo(x(i + 1), y(low)));
+      for (let i = ranges.length - 1; i >= 0; i--) pen.lineTo(x(i + 1), y(ranges[i][1]));
+      pen.fill();
+      pen.globalAlpha = 1;
+      pen.strokeStyle = color('--one');
+      pen.lineWidth = 2;
+      pen.lineJoin = 'round';
+      pen.beginPath();
+      this.#wins.forEach((wins, i) => pen.lineTo(x(i + 1), y(wins / (i + 1))));
+      pen.stroke();
+      const games = this.#wins.length;
+      pen.beginPath();
+      pen.arc(x(games), y(this.#wins[games - 1] / games), 4, 0, 7);
+      pen.fill();
+    }
+  }
+  customElements.define('byte-fight', ByteFightDemo);
+</script>
+
+<style>
+  .demo {
+    --one: #2f62c9;
+    --two: #b4520f;
+    --primed: #e9bd55;
+    --carpet: #6f9d84;
+    --blocked: #8d7568;
+    --rat: #5b1f3d;
+    --on-accent: #fff;
+    margin: clamp(2rem, 6vw, 3rem) 0 0;
+  }
+  :global([data-theme='dark']) .demo {
+    --one: #7ba4f5;
+    --two: #f0a05a;
+    --primed: #8f6f26;
+    --carpet: #3f7560;
+    --blocked: #191630;
+    --rat: #ffd9ec;
+    --on-accent: #1e1b32;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  p,
+  dl,
+  dd {
+    margin: 0;
+  }
+  .intro {
+    max-width: 44rem;
+    margin: 0.4rem 0 0;
+  }
+  .credit {
+    max-width: 44rem;
+    margin: 1rem 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  byte-fight {
+    display: block;
+    margin: 1rem 0 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .live,
+  .ready .fallback {
+    display: none;
+  }
+  .ready .live {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.25rem 1.5rem;
+  }
+
+  .board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    aspect-ratio: 1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--chip);
+  }
+  .board > span {
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 0.5px var(--rule);
+    transition: background 0.25s;
+  }
+  .primed {
+    background: var(--primed);
+  }
+  .carpet {
+    background: repeating-linear-gradient(
+      45deg,
+      var(--carpet) 0 5px,
+      color-mix(in srgb, var(--carpet), #fff 14%) 5px 7px
+    );
+  }
+  .blocked {
+    background: var(--blocked);
+  }
+  .board > span i {
+    width: 92%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--rat);
+    opacity: 0.55;
+    transform: scale(var(--chance, 0));
+    transition: transform 0.3s;
+  }
+  .board > .blocked i {
+    background: #fff;
+  }
+  .board svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .plan {
+    fill: none;
+    stroke: var(--one);
+    stroke-width: 0.09;
+    stroke-dasharray: 0.02 0.19;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .guessed {
+    display: none;
+    fill: none;
+    stroke: #c9302c;
+    stroke-width: 0.1;
+  }
+  .guessed.shown {
+    display: block;
+  }
+  .guessed.caught {
+    stroke: #1f9d55;
+  }
+  .rat {
+    display: none;
+    fill: #8a7a80;
+    stroke: #fff;
+    stroke-width: 0.045;
+    paint-order: stroke;
+  }
+  .rat-shown .rat {
+    display: block;
+  }
+  .rat .tail {
+    fill: none;
+    stroke: #8a7a80;
+    stroke-linecap: round;
+    stroke-width: 0.06;
+  }
+  .rat .eye {
+    fill: #1e1420;
+    stroke: none;
+  }
+  .worker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 12.5%;
+    aspect-ratio: 1;
+    color: var(--on-accent);
+    font-size: clamp(0.8rem, 2.6vw, 1.1rem);
+    transform: translate(calc(var(--x, 0) * 100%), calc(var(--y, 0) * 100%));
+    transition: transform 0.3s;
+  }
+  .worker::before {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    z-index: -1;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--chip);
+  }
+  .worker {
+    isolation: isolate;
+  }
+  .worker.one::before,
+  .score .one {
+    background: var(--one);
+  }
+  .worker.two::before,
+  .score .two {
+    background: var(--two);
+  }
+
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .key li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .key i {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 3px;
+  }
+  .key .maybe {
+    border-radius: 50%;
+    background: var(--rat);
+    opacity: 0.55;
+  }
+  .key .next {
+    width: 1.2rem;
+    height: 0;
+    border-top: 3px dotted var(--one);
+    border-radius: 0;
+  }
+
+  .side {
+    display: grid;
+    align-content: start;
+    gap: 0.9rem;
+  }
+  .score {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .score div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .score dt {
+    font-weight: 600;
+  }
+  .score dt b {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: 0.3rem;
+    border-radius: 50%;
+    color: var(--on-accent);
+    font-size: 0.85rem;
+  }
+  .score dd {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .left {
+    margin-top: -0.6rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .thought {
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+  /* Room for two lines, so the buttons don't move with every turn */
+  [data-thought] {
+    min-height: 2.9em;
+  }
+  .numbers {
+    display: flex;
+    gap: 1.2rem;
+    color: var(--muted);
+  }
+  .numbers strong {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .meter {
+    position: relative;
+    height: 0.7rem;
+    margin: 0.4rem 0;
+    border-radius: 999px;
+    background: var(--chip);
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    background: var(--rat);
+    opacity: 0.7;
+    transition: width 0.3s;
+  }
+  .meter::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 83.3%;
+    width: 2px;
+    background: var(--ink);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--chip);
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.main {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.75rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+  }
+  .check input {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .result {
+    min-height: 1.65em;
+    font-weight: 700;
+  }
+
+  .ready .many {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+  }
+  .many > div:first-child {
+    max-width: 44rem;
+  }
+  canvas {
+    box-sizing: border-box;
+    width: 100%;
+    height: 12rem;
+    border-radius: 10px;
+    background: var(--chip);
+  }
+  .many-foot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .how {
+    margin: 1.75rem 0 0;
+    font-size: 1.15rem;
+  }
+  .math {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1.1rem 1.75rem;
+    margin: 0.8rem 0 0;
+  }
+  .math dt {
+    font-weight: 700;
+  }
+  .math dd {
+    font-size: 0.95rem;
+  }
+  .math code {
+    display: block;
+    margin: 0.3rem 0 0.4rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 8px;
+    background: var(--panel);
+    font-size: 0.88rem;
+  }
+
+  @media (max-width: 640px) {
+    .ready .live {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .many-foot {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .board *,
+    .meter i {
+      transition: none;
+    }
+  }
+</style>
