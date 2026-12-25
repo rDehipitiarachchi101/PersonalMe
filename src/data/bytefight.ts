@@ -1,6 +1,6 @@
-// The ByteFight carpet game and two players for it, for the ByteFight page's demo.
+// The ByteFight carpet game and three players for it, for the ByteFight page's demo.
 // AlphaBeta is my agent's last version, moved from Python to TypeScript with the same weights
-// and rules. Greedy is a simple opponent for it. The rat's paths are made up.
+// and rules. Greedy and MonteCarlo are opponents for it. The rat's paths are made up.
 
 export const SIZE = 8;
 export const SQUARES = SIZE * SIZE;
@@ -319,7 +319,7 @@ export class RatBelief {
 export interface Thought {
   move: Move;
   why: 'search' | 'carpet' | 'rat' | 'stuck';
-  /** Moves ahead */
+  /** Moves ahead, or random games for Monte Carlo */
   depth: number;
   positions: number;
   /** The moves it expects next, starting with its own */
@@ -637,6 +637,120 @@ export class Greedy implements Player {
   }
 }
 
+interface Node {
+  moves: Move[]; // not tried yet
+  move: Move;
+  parent?: Node;
+  children: Node[];
+  visits: number;
+  total: number; // for the player who made the move
+}
+const ROLLOUT = 12; // moves in each random game
+
+/** Monte Carlo tree search: plays many random games and picks the move that was tried most */
+export class MonteCarlo implements Player {
+  belief: RatBelief;
+  #random: Random;
+  #guessPause = 0;
+
+  constructor(paths: RatPaths, random: Random) {
+    this.belief = new RatBelief(paths);
+    this.#random = random;
+  }
+
+  play(board: Board, clue: Clue, guesses: (Guess | undefined)[], limit: Limit): Thought {
+    this.belief.update(board, clue, guesses);
+    this.#guessPause = Math.max(0, this.#guessPause - 1);
+    const moves = board.moves();
+    const rat = this.belief.best();
+    const carpet = bestCarpet(moves);
+    const points = carpetPoints(carpet);
+    const ready = board.left[board.turn] <= TURNS - 10 && !this.#guessPause;
+    if (!moves.length || (rat.worth > 1 && rat.worth > points && ready)) {
+      this.#guessPause = 4;
+      return instant(guessOf(rat.square), moves.length ? 'rat' : 'stuck');
+    }
+    if (points >= 4) return instant(carpet, 'carpet');
+    return this.#simulate(board, limit);
+  }
+
+  #simulate(board: Board, limit: Limit): Thought {
+    const deadline = performance.now() + (limit.ms ?? 50);
+    const root = this.#node(board, -1);
+    let games = 0;
+    let positions = 0;
+    while (games % 8 !== 0 || performance.now() < deadline) {
+      const now = board.copy();
+      let node = root;
+      // Follow the most promising moves down to one with something untried
+      while (!node.moves.length && node.children.length) {
+        node = this.#promising(node);
+        now.play(node.move);
+      }
+      if (node.moves.length) {
+        const i = Math.floor(this.#random() * node.moves.length);
+        const [move] = node.moves.splice(i, 1);
+        now.play(move);
+        const child = this.#node(now, move, node);
+        node.children.push(child);
+        node = child;
+      }
+      const mover = 1 - now.turn; // who just moved
+      for (let i = 0; i < ROLLOUT && !now.over; i++) {
+        const options = now.moves();
+        if (!options.length) break;
+        now.play(this.#likely(options));
+        positions++;
+      }
+      // Turn the final lead into a value from 0 to 1
+      const lead = now.points[mover] - now.points[1 - mover];
+      let value = 1 / (1 + Math.exp(-lead / 4));
+      for (let n: Node | undefined = node; n; n = n.parent) {
+        n.visits++;
+        n.total += value;
+        value = 1 - value;
+      }
+      games++;
+    }
+    const line: Move[] = [];
+    for (let n = root; n.children.length && line.length < 6;) {
+      n = n.children.reduce((a, b) => (b.visits > a.visits ? b : a));
+      if (n.visits < 5 && line.length) break;
+      line.push(n.move);
+    }
+    return { move: line[0], why: 'search', depth: games, positions, line };
+  }
+
+  #node(board: Board, move: Move, parent?: Node): Node {
+    const moves = board.over ? [] : board.moves();
+    return { moves, move, parent, children: [], visits: 0, total: 0 };
+  }
+
+  // UCB1: moves that did well, plus a bonus for ones that have hardly been tried
+  #promising(node: Node) {
+    let best = node.children[0];
+    let most = -Infinity;
+    const log = Math.log(node.visits);
+    for (const child of node.children) {
+      const score = child.total / child.visits + EXPLORE * Math.sqrt(log / child.visits);
+      if (score > most) [most, best] = [score, child];
+    }
+    return best;
+  }
+
+  // Random, but leaning toward carpets and painting
+  #likely(moves: Move[]) {
+    const carpet = bestCarpet(moves);
+    if (carpetPoints(carpet) > 0 && this.#random() < 0.5) return carpet;
+    if (this.#random() < 0.6) {
+      const paint = moves.filter((move) => kindOf(move) === Kind.Paint);
+      if (paint.length) return paint[Math.floor(this.#random() * paint.length)];
+    }
+    return moves[Math.floor(this.#random() * moves.length)];
+  }
+}
+const EXPLORE = 0.4;
+
 // ---- A whole game ----
 
 /** One game: the board, the hidden rat, and what each player has been told */
@@ -677,14 +791,17 @@ export class Match {
   }
 }
 
+export const opponents = { greedy: Greedy, montecarlo: MonteCarlo };
+export type Opponent = keyof typeof opponents;
+
 /** A match with both players ready. My agent goes first in every other game. */
-export function setUp(seed: number) {
+export function setUp(seed: number, opponent: Opponent) {
   const random = seeded(seed);
   const match = new Match(random);
   const mine = seed % 2;
   const players: Player[] = [];
   players[mine] = new AlphaBeta(match.paths);
-  players[1 - mine] = new Greedy(match.paths, random);
+  players[1 - mine] = new opponents[opponent](match.paths, random);
   /** Plays one turn */
   const turn = (limit: Limit) => {
     const thought = players[match.board.turn].play(match.board, match.clue, match.guesses, limit);
@@ -695,8 +812,8 @@ export function setUp(seed: number) {
 }
 
 /** Plays a whole game and returns my agent's lead at the end */
-export function playGame(seed: number, limit: Limit) {
-  const { match, mine, turn } = setUp(seed);
+export function playGame(seed: number, opponent: Opponent, limit: Limit) {
+  const { match, mine, turn } = setUp(seed, opponent);
   while (!match.board.over) turn(limit);
   return match.board.points[mine] - match.board.points[1 - mine];
 }

@@ -2,6 +2,11 @@
 // "Watch it play" on the ByteFight page: my agent plays a live game, then as many as you like to
 // measure its win rate. The game and the players are in src/data/bytefight.ts.
 import { SQUARES } from '../data/bytefight';
+
+const opponents = [
+  { id: 'greedy', name: 'Greedy', about: 'takes the best move it can see this turn' },
+  { id: 'montecarlo', name: 'Monte Carlo', about: 'tries out thousands of random games' },
+];
 ---
 
 <section class="demo" aria-labelledby="bytefight-title">
@@ -15,6 +20,17 @@ import { SQUARES } from '../data/bytefight';
     <p class="fallback">Turn on JavaScript to watch a game.</p>
 
     <div class="live">
+      <fieldset>
+        <legend>Play against</legend>
+        {opponents.map(({ id, name, about }, i) => (
+          <label>
+            <input type="radio" name="bytefight-opponent" value={id} checked={i === 0} />
+            <span>
+              <b>{name}</b> {about}
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <div class="game">
         <div class="board" data-board role="img" aria-label="The board">
           {Array.from({ length: SQUARES }, () => (
@@ -35,7 +51,7 @@ import { SQUARES } from '../data/bytefight';
           <b class="worker one" data-agent>
             A
           </b>
-          <b class="worker two" data-greedy>
+          <b class="worker two" data-rival data-letter>
             G
           </b>
         </div>
@@ -68,12 +84,18 @@ import { SQUARES } from '../data/bytefight';
           </div>
           <div>
             <dt>
-              <b class="two">G</b> Greedy player
+              <b class="two" data-letter>
+                G
+              </b>{' '}
+              <span data-name>Greedy</span>
             </dt>
-            <dd data-greedy-points>0</dd>
+            <dd data-rival-points>0</dd>
           </div>
         </dl>
-        <p class="left" data-left></p>
+        <p class="left">
+          <span data-left></span>
+          <span data-rival-note></span>
+        </p>
 
         <div class="thought">
           <h3>What it's thinking</h3>
@@ -130,7 +152,7 @@ import { SQUARES } from '../data/bytefight';
         <button type="button" class="main" data-do="many">
           Play 200 games
         </button>
-        <p data-tally>Takes about 20 seconds. The agent gets 2 ms a move here.</p>
+        <p data-tally></p>
         <p class="visually-hidden" data-many-status role="status"></p>
       </div>
     </div>
@@ -163,6 +185,15 @@ import { SQUARES } from '../data/bytefight';
       </dd>
     </div>
     <div>
+      <dt>How does Monte Carlo choose?</dt>
+      <dd>
+        <code>average result + 0.4 × √(ln(all tries) / tries of this move)</code>
+        It tries the move with the highest number, plays 12 mostly random moves from there and
+        scores who's ahead. The second part sends it back to moves it has hardly tried. In the end
+        it plays the move it tried most.
+      </dd>
+    </div>
+    <div>
       <dt>How sure is the win rate?</dt>
       <dd>
         <code>margin ≈ 1.96 × √(w(1 − w) / games)</code>
@@ -173,19 +204,23 @@ import { SQUARES } from '../data/bytefight';
   </dl>
 
   <p class="credit">
-    The agent here is my last Python version moved to TypeScript, with the same scoring weights. The
-    greedy player is a simple one I made for this page, and the rat's paths are made up. The 80% at
-    the top is from matches against the course's own bot, so expect a different number here.
+    The agent here is my last Python version moved to TypeScript, with the same scoring weights.
+    Both opponents were written for this page, and the rat's paths are made up. The 80% at the top
+    is from matches against the course's own bot, so expect a different number here.
   </p>
 </section>
 
 <script>
-  import { Kind } from '../data/bytefight';
+  import { Kind, type Opponent } from '../data/bytefight';
   import type { Answer, Order, View } from '../data/bytefight.worker';
 
   const THINK = 60; // ms for each of the live agent's moves
   const BATCH = 200; // games
   const QUICK = 2; // ms a move in those games
+  const rivals: Record<Opponent, { name: string; letter: string; color: string; time: string }> = {
+    greedy: { name: 'Greedy', letter: 'G', color: '--greedy', time: '20 seconds' },
+    montecarlo: { name: 'Monte Carlo', letter: 'M', color: '--montecarlo', time: '35 seconds' },
+  };
 
   const startWorker = () =>
     new Worker(new URL('../data/bytefight.worker.ts', import.meta.url), { type: 'module' });
@@ -209,10 +244,15 @@ import { SQUARES } from '../data/bytefight';
     #busy = false;
     #timer = 0;
 
+    #rival: Opponent = 'greedy';
+
     #many?: Worker;
-    #wins: number[] = []; // after each game
-    #draws = 0;
     #goal = 0;
+    /** For each opponent: the agent's wins after each game, and how many were draws */
+    #results = {
+      greedy: { wins: [] as number[], draws: 0 },
+      montecarlo: { wins: [] as number[], draws: 0 },
+    };
 
     #find = <T extends Element = HTMLElement>(name: string) =>
       this.querySelector<T>(`[data-${name}]`)!;
@@ -230,6 +270,8 @@ import { SQUARES } from '../data/bytefight';
         } else if (action === 'new') this.#newGame();
         else if (action === 'many') this.#toggleMany();
       });
+      this.querySelector('fieldset')!.addEventListener('change', () => this.#pickRival());
+      this.#pickRival();
       const show = this.#find<HTMLInputElement>('show-rat');
       const showRat = () => this.#find('board').classList.toggle('rat-shown', show.checked);
       show.addEventListener('change', showRat);
@@ -260,9 +302,21 @@ import { SQUARES } from '../data/bytefight';
       this.#busy = true;
       this.#game?.postMessage(order);
     }
+    #pickRival() {
+      if (this.#many) this.#stopMany();
+      this.#rival = this.querySelector<HTMLInputElement>('fieldset :checked')!.value as Opponent;
+      const { name, letter } = rivals[this.#rival];
+      this.dataset.opponent = this.#rival;
+      this.querySelectorAll('[data-letter]').forEach((part) => (part.textContent = letter));
+      this.#find('name').textContent = name;
+      this.#find('many-status').textContent = '';
+      this.#tally();
+      if (this.#game) this.#newGame();
+    }
     #newGame() {
       clearTimeout(this.#timer);
-      this.#ask({ ask: 'game', seed: Math.floor(Math.random() * 1e9) });
+      const seed = Math.floor(Math.random() * 1e9);
+      this.#ask({ ask: 'game', seed, opponent: this.#rival });
     }
     #turn() {
       if (!this.#busy) this.#ask({ ask: 'turn', ms: THINK });
@@ -287,14 +341,14 @@ import { SQUARES } from '../data/bytefight';
     #show(view: View) {
       this.#busy = false;
       this.#view = view;
-      const { floor, agent, greedy, belief, guess, last, over } = view;
+      const { floor, agent, rival, belief, guess, last, over } = view;
       const names = ['', 'primed', 'carpet', 'blocked'];
       this.querySelectorAll<HTMLElement>('[data-board] > span').forEach((square, i) => {
         square.className = names[floor[i]];
         // The dot's area is the chance
         square.style.setProperty('--chance', Math.sqrt(belief[i]).toFixed(3));
       });
-      for (const [name, player] of Object.entries({ agent, greedy })) {
+      for (const [name, player] of Object.entries({ agent, rival })) {
         const worker = this.#find(name);
         worker.style.setProperty('--x', String(player.at % 8));
         worker.style.setProperty('--y', String(player.at >> 3));
@@ -302,7 +356,7 @@ import { SQUARES } from '../data/bytefight';
       }
       this.#find('left').textContent = over
         ? 'Game over'
-        : `Turn ${41 - Math.max(agent.left, greedy.left)} of 40`;
+        : `Turn ${41 - Math.max(agent.left, rival.left)} of 40`;
 
       const middle = (square: number) => [(square % 8) + 0.5, (square >> 3) + 0.5];
       this.#find('rat').setAttribute('transform', `translate(${middle(view.rat)})`);
@@ -318,21 +372,23 @@ import { SQUARES } from '../data/bytefight';
         this.#find('plan').setAttribute('points', '');
         this.#find('thought').textContent = 'A new game is about to start.';
         this.#find('depth').textContent = this.#find('positions').textContent = '0';
-        this.#find('result').textContent = '';
+        this.#find('result').textContent = this.#find('rival-note').textContent = '';
       } else if (last.byAgent) {
         this.#find('plan').setAttribute('points', last.plan.map(middle).join(' '));
         this.#find('thought').textContent = this.#explain(last);
         this.#find('depth').textContent = String(last.depth);
         this.#find('positions').textContent = last.positions.toLocaleString('en-US');
-      }
+      } else if (this.#rival === 'montecarlo')
+        this.#find('rival-note').textContent = last.depth
+          ? `It tried ${last.depth.toLocaleString('en-US')} random games`
+          : 'It moved without simulating';
       this.#find('guess').textContent = percent(guess.chance);
       this.#find('chance').style.width = percent(guess.chance);
       if (over) {
-        const lead = agent.points - greedy.points;
+        const [high, low] = [agent.points, rival.points].sort((a, b) => b - a);
+        const winner = agent.points > rival.points ? 'My agent' : rivals[this.#rival].name;
         this.#find('result').textContent =
-          lead === 0
-            ? `A draw, ${agent.points} each.`
-            : `${lead > 0 ? 'My agent' : 'The greedy player'} won, ${Math.max(agent.points, greedy.points)} to ${Math.min(agent.points, greedy.points)}.`;
+          high === low ? `A draw, ${high} each.` : `${winner} won, ${high} to ${low}.`;
       }
       this.#schedule();
     }
@@ -353,39 +409,45 @@ import { SQUARES } from '../data/bytefight';
 
     #toggleMany() {
       if (this.#many) return this.#stopMany();
-      this.#goal = this.#wins.length + BATCH;
-      this.#many = startWorker();
-      this.#many.addEventListener('message', ({ data }: MessageEvent<Answer>) => {
-        if (!this.#many || !('lead' in data)) return;
-        this.#wins.push((this.#wins.at(-1) ?? 0) + Number(data.lead > 0));
-        this.#draws += Number(data.lead === 0);
-        if (this.#wins.length >= this.#goal) this.#stopMany();
+      const result = this.#results[this.#rival];
+      this.#goal = result.wins.length + BATCH;
+      const worker = (this.#many = startWorker());
+      worker.addEventListener('message', ({ data }: MessageEvent<Answer>) => {
+        // A stopped worker's last games can still arrive
+        if (this.#many !== worker || !('lead' in data)) return;
+        result.wins.push((result.wins.at(-1) ?? 0) + Number(data.lead > 0));
+        result.draws += Number(data.lead === 0);
+        if (result.wins.length >= this.#goal) this.#stopMany();
         else this.#tally();
       });
-      this.#many.postMessage({ ask: 'games', ms: QUICK } satisfies Order);
-      this.querySelector('[data-do="many"]')!.textContent = 'Stop';
-      this.#draw();
+      worker.postMessage({ ask: 'games', ms: QUICK, opponent: this.#rival } satisfies Order);
+      this.#tally();
     }
     #stopMany() {
       this.#many?.terminate();
       this.#many = undefined;
-      const button = this.querySelector('[data-do="many"]')!;
-      button.textContent = this.#wins.length ? `Play ${BATCH} more` : `Play ${BATCH} games`;
-      this.#goal = this.#wins.length;
+      this.#goal = 0;
       this.#tally();
-      if (this.#wins.length)
+      if (this.#results[this.#rival].wins.length)
         this.#find('many-status').textContent = this.#find('tally').textContent;
     }
     #tally() {
-      const games = this.#wins.length;
+      const { wins, draws } = this.#results[this.#rival];
+      const { name, time } = rivals[this.#rival];
+      const games = wins.length;
+      this.querySelector('[data-do="many"]')!.textContent = this.#many
+        ? 'Stop'
+        : `Play ${BATCH} ${games ? 'more' : 'games'}`;
       if (games) {
-        const wins = this.#wins[games - 1];
-        const [low, high] = range(wins, games).map(percent);
-        const draws = this.#draws === 1 ? '1 draw' : `${this.#draws} draws`;
+        const won = wins[games - 1];
+        const [low, high] = range(won, games).map(percent);
         this.#find('tally').innerHTML =
-          `<strong>${percent(wins / games)}</strong> won: ${wins} of ${games}, with ${draws}. ` +
+          `Against ${name}, my agent won <strong>${percent(won / games)}</strong>: ${won} of ` +
+          `${games}, with ${draws === 1 ? '1 draw' : `${draws} draws`}. ` +
           `The real rate is probably between ${low} and ${high}.`;
-      }
+      } else
+        this.#find('tally').textContent =
+          `Against ${name}. Takes about ${time}, with ${QUICK} ms to think for each move.`;
       this.#draw();
     }
 
@@ -401,7 +463,8 @@ import { SQUARES } from '../data/bytefight';
       const style = getComputedStyle(canvas);
       const color = (name: string) => style.getPropertyValue(name);
       const [left, right, top, bottom] = [44, width - 14, 14, height - 26];
-      const most = Math.max(BATCH, this.#goal, this.#wins.length);
+      const lengths = Object.values(this.#results).map(({ wins }) => wins.length);
+      const most = Math.max(BATCH, this.#goal, ...lengths);
       const x = (game: number) => left + ((right - left) * (game - 1)) / (most - 1);
       const y = (rate: number) => bottom - (bottom - top) * rate;
 
@@ -420,27 +483,39 @@ import { SQUARES } from '../data/bytefight';
       pen.textBaseline = 'alphabetic';
       pen.fillText(`${most} games`, right, height - 7);
       pen.textAlign = 'left';
-      pen.fillText('Games won', left, height - 7);
-      if (!this.#wins.length) return;
+      pen.fillText('Games my agent won', left, height - 7);
 
-      const ranges = this.#wins.map((wins, i) => range(wins, i + 1));
-      pen.fillStyle = color('--one');
-      pen.globalAlpha = 0.22;
-      pen.beginPath();
-      ranges.forEach(([low], i) => pen.lineTo(x(i + 1), y(low)));
-      for (let i = ranges.length - 1; i >= 0; i--) pen.lineTo(x(i + 1), y(ranges[i][1]));
-      pen.fill();
-      pen.globalAlpha = 1;
-      pen.strokeStyle = color('--one');
-      pen.lineWidth = 2;
-      pen.lineJoin = 'round';
-      pen.beginPath();
-      this.#wins.forEach((wins, i) => pen.lineTo(x(i + 1), y(wins / (i + 1))));
-      pen.stroke();
-      const games = this.#wins.length;
-      pen.beginPath();
-      pen.arc(x(games), y(this.#wins[games - 1] / games), 4, 0, 7);
-      pen.fill();
+      // The chosen opponent goes on top, with its margin
+      const other = this.#rival === 'greedy' ? 'montecarlo' : 'greedy';
+      for (const id of [other, this.#rival] as const) {
+        const { wins } = this.#results[id];
+        const games = wins.length;
+        if (!games) continue;
+        pen.fillStyle = pen.strokeStyle = color(rivals[id].color);
+        if (id === this.#rival) {
+          const ranges = wins.map((won, i) => range(won, i + 1));
+          pen.globalAlpha = 0.22;
+          pen.beginPath();
+          ranges.forEach(([low], i) => pen.lineTo(x(i + 1), y(low)));
+          for (let i = games - 1; i >= 0; i--) pen.lineTo(x(i + 1), y(ranges[i][1]));
+          pen.fill();
+          pen.globalAlpha = 1;
+        }
+        pen.lineWidth = 2;
+        pen.lineJoin = 'round';
+        pen.beginPath();
+        wins.forEach((won, i) => pen.lineTo(x(i + 1), y(won / (i + 1))));
+        pen.stroke();
+        const [endX, endY] = [x(games), y(wins[games - 1] / games)];
+        pen.beginPath();
+        pen.arc(endX, endY, 4, 0, 7);
+        pen.fill();
+        // The label goes on whichever side of the line's end has room
+        pen.fillStyle = color('--ink');
+        const label = `vs ${rivals[id].name}`;
+        pen.textAlign = endX - left > pen.measureText(label).width ? 'right' : 'left';
+        pen.fillText(label, endX, endY - top > 40 ? endY - 12 : endY + 22);
+      }
     }
   }
   customElements.define('byte-fight', ByteFightDemo);
@@ -449,7 +524,9 @@ import { SQUARES } from '../data/bytefight';
 <style>
   .demo {
     --one: #2f62c9;
-    --two: #b4520f;
+    --greedy: #b4520f;
+    --montecarlo: #a0327a;
+    --two: var(--greedy);
     --primed: #e9bd55;
     --carpet: #6f9d84;
     --blocked: #8d7568;
@@ -459,7 +536,8 @@ import { SQUARES } from '../data/bytefight';
   }
   :global([data-theme='dark']) .demo {
     --one: #7ba4f5;
-    --two: #f0a05a;
+    --greedy: #f0a05a;
+    --montecarlo: #e294f0;
     --primed: #8f6f26;
     --carpet: #3f7560;
     --blocked: #191630;
@@ -510,10 +588,50 @@ import { SQUARES } from '../data/bytefight';
   .ready .fallback {
     display: none;
   }
+  .demo byte-fight[data-opponent='montecarlo'] {
+    --two: var(--montecarlo);
+  }
   .ready .live {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: 1.25rem 1.5rem;
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    padding: 0 0 0.4rem;
+    font-weight: 600;
+  }
+  fieldset label {
+    display: flex;
+    flex: 1 1 15rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    border-radius: 10px;
+    background: var(--chip);
+    font-size: 0.92rem;
+    line-height: 1.35;
+    cursor: pointer;
+  }
+  fieldset label:has(:checked) {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  fieldset input {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0;
+    accent-color: var(--accent);
   }
 
   .board {
@@ -701,6 +819,10 @@ import { SQUARES } from '../data/bytefight';
     font-variant-numeric: tabular-nums;
   }
   .left {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
     margin-top: -0.6rem;
     font-size: 0.9rem;
     color: var(--muted);

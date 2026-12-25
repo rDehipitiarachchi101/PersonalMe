@@ -1,0 +1,391 @@
+---
+// A sped-up ByteFight game for the project card: my agent against the greedy player. The game is
+// played here when the site is built, so it needs no JavaScript.
+import { Kind, SQUARES, detailOf, kindOf, setUp } from '../data/bytefight';
+
+const SEED = 636; // a close game my agent wins, with a caught rat
+const TURN = 0.26; // seconds
+const REST = 2.6; // seconds on the final score
+const STILL = 52; // the turn shown when motion is turned off
+
+const { match, mine, players, turn } = setUp(SEED, 'greedy');
+const { board } = match;
+const look = () => ({
+  floor: [...board.floor],
+  agent: board.at[mine],
+  greedy: board.at[1 - mine],
+  scores: [board.points[mine], board.points[1 - mine]],
+  rat: match.rat,
+  guess: players[mine].belief.best(),
+  caught: undefined as number | undefined,
+});
+const frames = [look()];
+while (!board.over) {
+  const { rat } = match; // where it was when the player heard it
+  const byAgent = board.turn === mine;
+  const { move } = turn({ depth: 4 }); // a set depth plays the same game every time
+  const caught = byAgent && kindOf(move) === Kind.Guess && detailOf(move) === rat;
+  frames.push({ ...look(), rat, caught: caught ? rat : undefined });
+}
+
+const turns = frames.length - 1;
+const seconds = turns * TURN + REST;
+const at = (time: number) => `${+(((time * TURN) / seconds) * 100).toFixed(2)}%`;
+const place = (square: number) => `translate(${(square % 8) * 100}%,${(square >> 3) * 100}%)`;
+
+/** Keyframes that hold each value until it changes, taking part of a turn to get to the next */
+function keyframes(name: string, values: string[], moving = 0) {
+  let css = `0%{${values[0]}}`;
+  for (let i = 1; i < values.length; i++) {
+    if (values[i] === values[i - 1]) continue;
+    if (moving) css += `${at(i - moving)}{${values[i - 1]}}`;
+    css += `${at(i)}{${values[i]}}`;
+  }
+  return `@keyframes byte-${name}{${css}100%{${values.at(-1)}}}`;
+}
+const moveTo = (squares: number[]) => squares.map((square) => `transform:${place(square)}`);
+
+const colors = ['transparent', 'var(--primed)', 'var(--carpet)'];
+const { floor: start } = frames[0];
+const { floor: end } = frames[turns];
+const changed = Array.from({ length: SQUARES }, (_, s) => s).filter((s) => start[s] !== end[s]);
+const caughtOn = frames.findIndex(({ caught }) => caught !== undefined);
+
+const css = [
+  // Registered as whole numbers, so the scores can be animated
+  ...['agent', 'greedy', 'sure'].map(
+    (name) => `@property --byte-${name}{syntax:'<integer>';inherits:true;initial-value:0}`,
+  ),
+  ...changed.map((s) =>
+    keyframes(
+      `floor-${s}`,
+      frames.map(({ floor }) => `background-color:${colors[floor[s]]}`),
+    ),
+  ),
+  keyframes('agent', moveTo(frames.map(({ agent }) => agent)), 0.7),
+  keyframes('greedy', moveTo(frames.map(({ greedy }) => greedy)), 0.7),
+  keyframes('rat', moveTo(frames.map(({ rat }) => rat)), 0.5),
+  keyframes(
+    'guess',
+    frames.map(
+      ({ guess }) =>
+        `transform:${place(guess.square)} scale(${Math.sqrt(guess.chance).toFixed(2)})`,
+    ),
+  ),
+  keyframes(
+    'numbers',
+    frames.map(
+      ({ scores, guess }) =>
+        `--byte-agent:${scores[0]};--byte-greedy:${scores[1]};` +
+        `--byte-sure:${Math.round(guess.chance * 100)}`,
+    ),
+  ),
+  `@keyframes byte-caught{0%,${at(caughtOn - 0.01)}{opacity:0}${at(caughtOn)},${at(caughtOn + 4)}` +
+    `{opacity:1}${at(caughtOn + 6)},100%{opacity:0}}`,
+  `@keyframes byte-draw{from{clip-path:inset(-5px 100% -5px 0)}${at(turns)},100%{clip-path:inset(-5px -5px -5px 0)}}`,
+].join('');
+
+const W = 300;
+const H = 100;
+const most = Math.max(...frames.flatMap(({ scores }) => scores));
+const line = (player: number) =>
+  'M' +
+  frames
+    .map(({ scores }, i) => {
+      const y = H - (Math.max(0, scores[player]) / most) * H;
+      return `${((i / turns) * W).toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join('L');
+---
+
+<div
+  class="bytefight"
+  style={`--seconds: ${seconds}s; --still: ${-STILL * TURN}s`}
+  data-byte="numbers"
+  aria-hidden="true"
+>
+  <style is:inline set:html={css}></style>
+  <div class="board">
+    {start.map((floor, s) => (
+      <span
+        class:list={{ blocked: floor === 3 }}
+        style={changed.includes(s) && `animation-name: byte-floor-${s}`}
+        data-byte={changed.includes(s) && 'floor'}
+      />
+    ))}
+    <i class="piece guess" data-byte="guess"></i>
+    <svg class="piece" data-byte="rat" viewBox="-0.5 -0.5 1 1">
+      <path class="tail" d="M0.22 0.1q0.2 0.06 0.16-0.16"></path>
+      <ellipse rx="0.24" ry="0.15" cy="0.07"></ellipse>
+      <circle cx="-0.12" cy="-0.09" r="0.08"></circle>
+    </svg>
+    <i
+      class="piece caught"
+      data-byte="caught"
+      style={`transform: ${place(frames[caughtOn].caught!)}`}
+    >
+      +4
+    </i>
+    <b class="piece worker two" data-byte="greedy">
+      G
+    </b>
+    <b class="piece worker one" data-byte="agent">
+      A
+    </b>
+  </div>
+
+  <div class="side">
+    <div class="scores">
+      <p>
+        <b class="one">A</b> My agent <strong style="--value: var(--byte-agent)"></strong>
+      </p>
+      <p>
+        <b class="two">G</b> Greedy <strong style="--value: var(--byte-greedy)"></strong>
+      </p>
+    </div>
+    <div class="plot">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-byte="draw">
+        <path class="two" d={line(1)}></path>
+        <path class="one" d={line(0)}></path>
+      </svg>
+    </div>
+    <div class="rat">
+      <p>
+        Sure of the rat's spot <strong class="sure" style="--value: var(--byte-sure)"></strong>
+      </p>
+      <span class="meter"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .bytefight {
+    --one: #2f62c9;
+    --two: #b4520f;
+    --primed: #e9bd55;
+    --carpet: #6f9d84;
+    --blocked: #8d7568;
+    --rat: #5b1f3d;
+    --on-piece: #fff;
+    display: flex;
+    gap: clamp(1rem, 3vw, 1.75rem);
+    width: 100%;
+    max-width: 780px;
+    height: var(--shot-h);
+    color: var(--ink);
+  }
+  :global([data-theme='dark']) .bytefight {
+    --one: #7ba4f5;
+    --two: #f0a05a;
+    --primed: #8f6f26;
+    --carpet: #3f7560;
+    --blocked: #191630;
+    --rat: #ffd9ec;
+    --on-piece: #1e1b32;
+  }
+  p {
+    margin: 0;
+  }
+  .board,
+  .side {
+    border-radius: 12px;
+    background: var(--chip);
+    box-shadow:
+      0 2px 6px rgb(0 0 0 / 0.18),
+      0 14px 32px rgb(0 0 0 / 0.24);
+  }
+
+  .board {
+    position: relative;
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(8, 1fr);
+    height: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+  }
+  .board span {
+    box-shadow: inset 0 0 0 0.5px var(--rule);
+  }
+  .blocked {
+    background: var(--blocked);
+  }
+  .piece {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 12.5%;
+    height: 12.5%;
+    font-style: normal;
+  }
+  .worker {
+    isolation: isolate;
+    color: var(--on-piece);
+    font-size: 0.95rem;
+  }
+  .worker::before {
+    content: '';
+    position: absolute;
+    inset: 13%;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--one);
+    box-shadow: 0 0 0 2px var(--chip);
+  }
+  .worker.two::before {
+    background: var(--two);
+  }
+  .guess {
+    border-radius: 50%;
+    background: var(--rat);
+    opacity: 0.4;
+  }
+  svg.piece {
+    fill: #8a7a80;
+    stroke: #fff;
+    stroke-width: 0.045;
+    paint-order: stroke;
+  }
+  svg .tail {
+    fill: none;
+    stroke: #8a7a80;
+    stroke-linecap: round;
+    stroke-width: 0.06;
+  }
+  .caught {
+    box-sizing: border-box;
+    align-items: start;
+    border: 3px solid #1f9d55;
+    border-radius: 8px;
+    background: #1f9d55;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.8;
+    opacity: 0;
+  }
+
+  .side {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.8rem;
+    min-width: 0;
+    padding: 1rem 1.1rem;
+  }
+  .side p {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .scores b {
+    display: inline-grid;
+    place-items: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 50%;
+    background: var(--one);
+    color: var(--on-piece);
+    font-size: 0.8rem;
+  }
+  .scores b.two {
+    background: var(--two);
+  }
+  strong {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .scores strong {
+    font-size: 1.5rem;
+  }
+  strong::after {
+    counter-reset: number var(--value);
+    content: counter(number);
+  }
+  .sure::after {
+    content: counter(number) '%';
+  }
+  .plot {
+    flex: 1;
+    min-height: 4.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .plot path {
+    fill: none;
+    stroke: var(--one);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .plot .two {
+    stroke: var(--two);
+  }
+  .meter {
+    display: block;
+    height: 0.6rem;
+    margin-top: 0.3rem;
+    border-radius: 999px;
+    background: linear-gradient(var(--rat), var(--rat)) 0 0 / calc(var(--byte-sure) * 1%) 100%
+      no-repeat var(--panel);
+  }
+
+  [data-byte] {
+    animation: var(--seconds) linear infinite;
+  }
+  /* These jump from one value to the next */
+  [data-byte='floor'],
+  [data-byte='guess'],
+  [data-byte='numbers'] {
+    animation-timing-function: step-end;
+  }
+  [data-byte='agent'] {
+    animation-name: byte-agent;
+  }
+  [data-byte='greedy'] {
+    animation-name: byte-greedy;
+  }
+  [data-byte='rat'] {
+    animation-name: byte-rat;
+  }
+  [data-byte='guess'] {
+    animation-name: byte-guess;
+  }
+  [data-byte='numbers'] {
+    animation-name: byte-numbers;
+  }
+  [data-byte='caught'] {
+    animation-name: byte-caught;
+  }
+  [data-byte='draw'] {
+    animation-name: byte-draw;
+  }
+
+  /* Holds one moment of the game still instead */
+  @media (prefers-reduced-motion: reduce) {
+    [data-byte] {
+      animation-play-state: paused;
+      animation-delay: var(--still);
+    }
+  }
+  @media (max-width: 760px) {
+    .bytefight {
+      flex-direction: column;
+      height: auto;
+      max-width: 24rem;
+    }
+    .board {
+      width: 100%;
+      height: auto;
+    }
+  }
+</style>

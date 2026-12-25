@@ -41,8 +41,8 @@ the whole game, so thinking longer on one move means less time for the rest.
   the time budget runs out. The deepest finished search wins, so it never runs out
   of time mid-thought.
 - **Scoring positions.** When the search stops, positions are scored by a weighted
-  mix of carpet potential, squares ready to carpet, the expected value of catching
-  the rat, and room to move. A penalty stops the agent from walking back and forth.
+  mix of the score so far, carpets ready to roll, long lines it could still paint,
+  and room to move. A penalty stops the agent from walking back and forth.
 - **Tracking the rat.** A hidden Markov model keeps a probability for every one of
   the 64 squares. Each turn it moves those probabilities through the rat's movement
   model, weighs them by how likely the noise and distance reading were from each
@@ -54,10 +54,10 @@ the whole game, so thinking longer on one move means less time for the rest.
 ## How I built it
 
 I wrote and tuned the agent; my teammate helped with testing and ideas. I used
-Claude to iterate quickly from our first version, which used Monte Carlo
-simulation. Simulating random games was too slow to be reliable inside the time
-limit, so I tried expectimax and then settled on iterative-deepening alpha-beta,
-which made the most of every second.
+Claude to iterate quickly. I tried Monte Carlo simulation, which plays random games
+from each move and picks the one that turns out best, but my version kept losing and
+I thought it was too slow for the time limit. I also tried expectimax, then settled
+on iterative-deepening alpha-beta.
 
 After that, the work was measuring. I ran the agent against our older versions and
 against the course's reference bot, read where it lost, and adjusted the scoring
@@ -65,11 +65,17 @@ weights. One change was making it search the rat less often but more carefully.
 Another was giving each move more time, because rushed decisions were losing
 games. The final version beat the reference bot about 80% of the time.
 
+## What I got wrong
+
+Speed wasn't the whole problem with Monte Carlo. When I rebuilt the game for the demo
+on this page, I found a bug in my old bot: it mixed up whose turn it was during its
+simulated games. A new version without the bug wins about 4 out of 5 games against
+my final agent, with the same time to think. You can run that matchup above.
+
 ## What I learned
 
-- **The time limit decides the algorithm.** Monte Carlo is a good method, but not
-  when each move only gets a fraction of a second. Choosing an approach starts
-  with the constraints, not with what sounds most powerful.
+- **A bad result can be a bug, not a bad method.** I gave up on Monte Carlo because
+  my bot lost, and I blamed the time limit instead of checking its simulations.
 - **Measure, don't guess.** My best changes came from replaying lost matches and
   comparing win rates, not from changes that seemed smart on paper.
 - **Probability turns noise into a decision.** A single noisy reading is nearly

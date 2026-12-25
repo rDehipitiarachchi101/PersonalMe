@@ -1,8 +1,10 @@
 // Plays ByteFight in the background, so the page stays smooth while the agent thinks
-import { Kind, kindOf, playGame, setUp, detailOf } from './bytefight';
+import { Kind, detailOf, kindOf, playGame, setUp, type Opponent } from './bytefight';
 
 export type Order =
-  { ask: 'game'; seed: number } | { ask: 'turn'; ms: number } | { ask: 'games'; ms: number };
+  | { ask: 'game'; seed: number; opponent: Opponent }
+  | { ask: 'turn'; ms: number }
+  | { ask: 'games'; ms: number; opponent: Opponent };
 
 let game: ReturnType<typeof setUp>;
 
@@ -13,7 +15,7 @@ function look() {
   return {
     floor: [...board.floor],
     agent: { at: board.at[mine], points: board.points[mine], left: board.left[mine] },
-    greedy: {
+    rival: {
       at: board.at[1 - mine],
       points: board.points[1 - mine],
       left: board.left[1 - mine],
@@ -65,12 +67,12 @@ const answer = (data: Answer) => postMessage(data);
 
 addEventListener('message', ({ data }: MessageEvent<Order>) => {
   if (data.ask === 'game') {
-    game = setUp(data.seed);
+    game = setUp(data.seed, data.opponent);
     answer({ view: look() });
   } else if (data.ask === 'turn') answer({ view: playTurn(data.ms) });
   else {
     // Keeps going until the page stops this worker
     for (let seed = Math.floor(Math.random() * 1e9); ; seed++)
-      answer({ lead: playGame(seed, { ms: data.ms }) });
+      answer({ lead: playGame(seed, data.opponent, { ms: data.ms }) });
   }
 });

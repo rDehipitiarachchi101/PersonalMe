@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import ByteFightLoop from './ByteFightLoop.astro';
 import LeanLoop from './LeanLoop.astro';
 import PoseLoop from './PoseLoop.astro';
 
@@ -27,8 +28,8 @@ const {
 const page = `/projects/${id}/`;
 // Screenshots marked `card: true` in the project file appear on the card's panel.
 const previews = screenshots.filter((shot) => shot.card);
-// The lean sensor has no screenshots, so its card shows a small animation instead.
-const animated = id === 'capsule-lean-sensor';
+// These have no screenshots, so their cards show a small animation instead.
+const Loop = { 'capsule-lean-sensor': LeanLoop, 'bytefight-agent': ByteFightLoop }[id];
 // The Lean Tracker has one screenshot, so an animation beside it shows the readings changing.
 const paired = id === 'lean-tracker';
 ---
@@ -92,7 +93,7 @@ const paired = id === 'lean-tracker';
       ))}
     </ul>
   </aside>
-  {(previews.length > 0 || animated) && (
+  {(previews.length > 0 || Loop) && (
     /* A shortcut to the page: hidden from screen readers and Tab, since
        "View project" above is the same link */
     <a
@@ -102,7 +103,7 @@ const paired = id === 'lean-tracker';
       aria-hidden="true"
       style={panelColor && `--panel-color: ${panelColor}`}
     >
-      {animated && <LeanLoop />}
+      {Loop && <Loop />}
       {previews.map((shot) => (
         <img
           src={shot.src}
