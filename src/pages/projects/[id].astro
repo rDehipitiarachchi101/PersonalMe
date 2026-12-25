@@ -7,6 +7,7 @@ import ThemeToggle from '../../components/ThemeToggle.astro';
 import JudgeTuner from '../../components/JudgeTuner.astro';
 import LeanCameraDemo from '../../components/LeanCameraDemo.astro';
 import LeanSensorDemo from '../../components/LeanSensorDemo.astro';
+import PoseLoop from '../../components/PoseLoop.astro';
 import ProjectNav from '../../components/ProjectNav.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
 import ProjectStory from '../../components/ProjectStory.astro';
@@ -190,6 +191,22 @@ function youtubeEmbed(link: string) {
               </figure>
             </li>
           ))}
+          {project.id === 'lean-tracker' && (
+            <li class="loop">
+              <figure>
+                <div
+                  role="img"
+                  aria-label="Animation of a simulated rider leaning while the skeleton follows and the app's three lean readings change"
+                >
+                  <PoseLoop />
+                </div>
+                <figcaption>
+                  What the app reads, on a simulated rider: sideways lean is the angle between the
+                  dotted upright line and the line from hips to shoulders.
+                </figcaption>
+              </figure>
+            </li>
+          )}
         </ul>
       )}
 
@@ -386,6 +403,23 @@ function youtubeEmbed(link: string) {
     /* Very wide shots (like a banner) are capped so they don't fill the row */
     width: min(calc(var(--shot-h) * var(--ratio)), 85vw, 640px);
     scroll-snap-align: start;
+  }
+  .shots .loop {
+    flex: 1 0 380px;
+    width: auto;
+    /* The row clips anything outside it, so a line inside the edge replaces the shadow */
+    --pose-shadow: inset 0 0 0 1px var(--edge);
+  }
+  @media (max-width: 760px) {
+    .shots:has(.loop) {
+      flex-wrap: wrap;
+    }
+    .shots .loop {
+      flex-basis: 100%;
+    }
+  }
+  .loop [role='img'] {
+    height: var(--shot-h);
   }
   .shots figure {
     margin: 0;

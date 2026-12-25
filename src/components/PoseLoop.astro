@@ -1,0 +1,414 @@
+---
+// A 12-second loop for the Lean Tracker: a rider leans, the app's skeleton follows, and its three
+// readings are drawn as they change. The movement is made up. Everything is worked out here when
+// the site is built, so it needs no JavaScript.
+const SECONDS = 12;
+const STILL = 0.09; // the part of the loop shown when motion is turned off
+const RANGE = 24; // degrees shown either side of zero
+const RADIANS = Math.PI / 180;
+
+// One lean each way between two times, starting and ending gently
+const sway = (t: number, from: number, to: number) => {
+  const u = (t - from) / (to - from);
+  return u <= 0 || u >= 1 ? 0 : 1.3 * Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * u);
+};
+// Each reading takes a turn: sideways, then forward and back, then the shoulders alone
+const poseAt = (part: number) => {
+  const t = (part % 1) * SECONDS;
+  const side = 17 * sway(t, 0, 4.6);
+  const forward = 18 * sway(t, 4.2, 8.6);
+  const drop = 11 * sway(t, 8.2, 12); // one shoulder lower than the lean alone puts it
+  return { side, forward, drop, shoulders: side + drop };
+};
+type Pose = ReturnType<typeof poseAt>;
+
+const readings = [
+  { id: 'side', name: 'Sideways lean' },
+  { id: 'forward', name: 'Forward / back' },
+  { id: 'shoulders', name: 'Shoulder tilt' },
+] as const;
+
+const W = 300;
+const H = 100;
+const line = (id: (typeof readings)[number]['id']) =>
+  'M' +
+  Array.from({ length: 181 }, (_, i) => {
+    const y = H / 2 - (poseAt(i / 180)[id] / RANGE) * (H / 2);
+    return `${((i / 180) * W).toFixed(1)} ${y.toFixed(1)}`;
+  }).join('L');
+
+// Positions in the drawing. The trunk turns around the middle of the hips.
+const HIPS = { x: 100, y: 182 };
+const HIP = 13; // from the middle to each hip
+const KNEE = { x: 43, y: 34 }; // from the middle of the hips to each knee
+
+const trunk = ({ side, forward, drop }: Pose) =>
+  `rotate(${side.toFixed(1)}deg) skewY(${drop.toFixed(1)}deg) ` +
+  `scaleY(${Math.cos(forward * RADIANS).toFixed(3)})`;
+const head = ({ forward }: Pose) =>
+  `translateY(${(forward * 0.3).toFixed(1)}px) scale(${(1 + forward / 160).toFixed(3)})`;
+// The knees stay on the barrel, so each thigh line stretches from its knee to the moving hip
+const thigh = (sign: number) => (pose: Pose) => {
+  const [a, x] = [pose.side * RADIANS, sign * HIP];
+  const y = x * Math.tan(pose.drop * RADIANS);
+  const hip = { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
+  const from = { x: x - sign * KNEE.x, y: -KNEE.y };
+  const to = { x: hip.x - sign * KNEE.x, y: hip.y - KNEE.y };
+  const turn = (Math.atan2(to.y, to.x) - Math.atan2(from.y, from.x)) / RADIANS;
+  const stretch = Math.hypot(to.x, to.y) / Math.hypot(from.x, from.y);
+  return `rotate(${turn.toFixed(1)}deg) scale(${stretch.toFixed(3)})`;
+};
+
+const moves: Record<string, (pose: Pose) => string> = {
+  trunk: (p) => `transform:${trunk(p)}`,
+  head: (p) => `transform:${head(p)}`,
+  'thigh-left': (p) => `transform:${thigh(-1)(p)}`,
+  'thigh-right': (p) => `transform:${thigh(1)(p)}`,
+  numbers: (p) => readings.map(({ id }) => `--pose-${id}:${Math.round(p[id])}`).join(';'),
+};
+const FRAMES = 60;
+const css =
+  // Registered as whole numbers, so the readings count up and down
+  readings
+    .map(({ id }) => `@property --pose-${id}{syntax:'<integer>';inherits:true;initial-value:0}`)
+    .join('') +
+  Object.entries(moves)
+    .map(([name, move]) => {
+      const steps = Array.from(
+        { length: FRAMES + 1 },
+        (_, i) => `${+((i / FRAMES) * 100).toFixed(2)}%{${move(poseAt(i / FRAMES))}}`,
+      );
+      return `@keyframes pose-${name}{${steps.join('')}}`;
+    })
+    .join('') +
+  `@media (prefers-reduced-motion:reduce){${Object.entries(moves)
+    .map(([name, move]) => `[data-pose='${name}']{${move(poseAt(STILL))}}`)
+    .join('')}}`;
+---
+
+<div class="pose" style={`--seconds: ${SECONDS}s; --still: ${STILL * 100}%`} aria-hidden="true">
+  <style is:inline set:html={css}></style>
+  <div class="scene">
+    <svg viewBox="0 0 200 280" preserveAspectRatio="xMidYMid slice">
+      <ellipse class="ground" cx="100" cy="266" rx="78" ry="7"></ellipse>
+      <path class="stand" d="M78 238 L68 266 M122 238 L132 266"></path>
+      <circle class="barrel" cx="100" cy="217" r="34"></circle>
+      <path
+        class="leg"
+        d="M91 184 Q58 190 57 216 L60 250 M109 184 Q142 190 143 216 L140 250"
+      ></path>
+      <path class="boot" d="M51 246h17v14H48q0-6 3-8zM132 246h17v6q3 2 3 8h-20z"></path>
+      <path class="upright" d={`M${HIPS.x} ${HIPS.y} V42`}></path>
+      <g data-pose="trunk">
+        <path class="arm" d="M77 114 L66 148 L88 168 M123 114 L134 148 L112 168"></path>
+        <rect class="shirt" x="74" y="104" width="52" height="82" rx="15"></rect>
+        <rect class="skin" x="93" y="92" width="14" height="16" rx="5"></rect>
+        <path class="middle" d={`M${HIPS.x} ${HIPS.y} V112`}></path>
+        <path
+          class="bones"
+          d="M76 112H124L113 182H87ZM76 112L66 148L88 168M124 112L134 148L112 168"
+        ></path>
+        <path
+          class="joints"
+          d="M76 112h0M124 112h0M113 182h0M87 182h0M66 148h0M88 168h0M134 148h0M112 168h0"
+        ></path>
+        <g data-pose="head">
+          <circle class="skin" cx="100" cy="78" r="17"></circle>
+          <path class="helmet" d="M79 77 A21 21 0 0 1 121 77Z"></path>
+          <path class="bones" d="M88 82H95L100 87L105 82H112M95 91H105"></path>
+          <path
+            class="joints small"
+            d="M88 82h0M95 82h0M100 87h0M105 82h0M112 82h0M95 91h0M105 91h0"
+          ></path>
+        </g>
+      </g>
+      <path class="upright front" d={`M${HIPS.x} ${HIPS.y} V112`}></path>
+      {[-1, 1].map((sign) => {
+        const knee = [HIPS.x + sign * KNEE.x, HIPS.y + KNEE.y];
+        return (
+          <>
+            <path class="bones" d={`M${knee.join(' ')}l${sign * -3} 34`} />
+            <path
+              class="bones"
+              data-pose={sign < 0 ? 'thigh-left' : 'thigh-right'}
+              style={`transform-origin: ${knee.map((n) => `${n}px`).join(' ')}`}
+              d={`M${knee.join(' ')}L${HIPS.x + sign * HIP} ${HIPS.y}`}
+            />
+            <path class="joints" d={`M${knee.join(' ')}h0m${sign * -3} 34h0`} />
+          </>
+        );
+      })}
+    </svg>
+    <span class="tag">Simulated rider</span>
+  </div>
+  <div class="readings" data-pose="numbers">
+    {readings.map(({ id, name }) => (
+      <div class="reading">
+        <p>
+          {name}
+          <b style={`--value: var(--pose-${id})`} />
+        </p>
+        <div class="plot">
+          {/* The last pass stays faintly visible until the new one is drawn over it */}
+          {['old', 'new'].map((pass) => (
+            <svg class={pass} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+              <path d={line(id)} />
+            </svg>
+          ))}
+          <span class="sweep" />
+        </div>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .pose {
+    --line: #2f62c9;
+    display: flex;
+    gap: clamp(0.6rem, 1.5vw, 1.25rem);
+    width: 100%;
+    height: 100%;
+  }
+  :global([data-theme='dark']) .pose {
+    --line: #4cc9f0;
+  }
+  .scene,
+  .reading {
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: var(--pose-shadow, 0 2px 6px rgb(0 0 0 / 0.18), 0 14px 32px rgb(0 0 0 / 0.24));
+  }
+
+  .scene {
+    position: relative;
+    flex: 0 1 auto;
+    width: 50%;
+    max-width: 243px;
+    background: linear-gradient(#cfe0e4 78%, #cdb389 78%);
+  }
+  :global([data-theme='dark']) .scene {
+    background: linear-gradient(#262548 78%, #4b4358 78%);
+  }
+  .scene svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .tag {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: rgb(20 16 32 / 0.72);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: #fff;
+  }
+  .ground {
+    fill: rgb(40 20 20 / 0.25);
+  }
+  .barrel {
+    fill: #9a5f38;
+  }
+  .stand,
+  .leg,
+  .arm,
+  .bones,
+  .joints,
+  .middle,
+  .upright {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stand {
+    stroke: #5b3a26;
+    stroke-width: 8;
+  }
+  .leg {
+    stroke: #e6d9c3;
+    stroke-width: 16;
+  }
+  .arm {
+    stroke: #35594c;
+    stroke-width: 11;
+  }
+  .shirt {
+    fill: #3f6a5a;
+  }
+  .skin {
+    fill: #b97b52;
+  }
+  .boot,
+  .helmet {
+    fill: #2b1d24;
+  }
+  :global([data-theme='dark']) .helmet {
+    fill: #0f0c1c;
+  }
+  /* The app's own overlay colors */
+  .bones {
+    stroke: #4cc9f0;
+    stroke-width: 2.5;
+  }
+  .joints {
+    stroke: #f8961e;
+    stroke-width: 6.5;
+  }
+  .joints.small {
+    stroke-width: 3.5;
+  }
+  /* Lean is the angle between these two lines */
+  .upright {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-dasharray: 1 5;
+    opacity: 0.7;
+  }
+  /* Over the shirt it takes the same light color as the lean line */
+  .upright.front {
+    stroke: #fff8ec;
+    opacity: 1;
+  }
+  .middle {
+    stroke: #fff8ec;
+    stroke-width: 2;
+  }
+
+  .readings {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+  .reading {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--chip);
+  }
+  .reading p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.5rem;
+    margin: 0;
+    padding: 0.4rem 0.7rem 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
+  }
+  .reading b {
+    /* Wide enough for two digits and a minus sign, so the line never reflows */
+    min-width: 2.4em;
+    margin-left: auto;
+    text-align: right;
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .reading b::after {
+    counter-reset: degrees var(--value);
+    content: counter(degrees) '°';
+  }
+  .plot {
+    position: relative;
+    flex: 1;
+    min-height: 2.5rem;
+    background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat;
+  }
+  .plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .plot path {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .sweep {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--ink);
+    opacity: 0.45;
+    animation: pose-sweep var(--seconds) linear infinite;
+  }
+  .new {
+    animation: pose-draw var(--seconds) linear infinite;
+  }
+  .old {
+    opacity: 0.22;
+    animation: pose-wipe var(--seconds) linear infinite;
+  }
+  @keyframes pose-draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes pose-wipe {
+    from {
+      clip-path: inset(0 0 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  @keyframes pose-sweep {
+    from {
+      left: 0;
+    }
+    to {
+      left: 100%;
+    }
+  }
+
+  [data-pose] {
+    animation: var(--seconds) linear infinite;
+  }
+  [data-pose='trunk'] {
+    transform-origin: 100px 182px;
+    animation-name: pose-trunk;
+  }
+  [data-pose='head'] {
+    transform-origin: 100px 95px;
+    animation-name: pose-head;
+  }
+  [data-pose='thigh-left'] {
+    animation-name: pose-thigh-left;
+  }
+  [data-pose='thigh-right'] {
+    animation-name: pose-thigh-right;
+  }
+  [data-pose='numbers'] {
+    animation-name: pose-numbers;
+  }
+
+  /* Holds one moment still instead */
+  @media (prefers-reduced-motion: reduce) {
+    .new,
+    .old,
+    .sweep,
+    [data-pose] {
+      animation: none;
+    }
+    .old {
+      display: none;
+    }
+    .sweep {
+      left: var(--still);
+    }
+  }
+</style>
