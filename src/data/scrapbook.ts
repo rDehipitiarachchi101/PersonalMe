@@ -22,6 +22,15 @@ export interface ScrapbookPhoto {
   tapeColor: 'mint' | 'peach' | 'sky' | 'lilac';
 }
 
+// Cutout of Rison beside the page title. It's cropped at the waist, so it
+// stands on the line under the title.
+export const cutout = {
+  src: '/scrapbook/me-cupcake.webp',
+  alt: 'Rison smiling in a cream hoodie, holding a plate of desserts and a drink',
+  width: 354,
+  height: 621,
+};
+
 export const intro = [
   "You'll usually find me building something rather than searching for it, or in the library on a doomscroll session.",
   "I love my cat and working with animals in general, and I'll try any food once.",
@@ -148,8 +157,7 @@ export const photos: ScrapbookPhoto[] = [
     caption: 'bob ross painting',
     date: 'Summer 2026',
     location: 'Gosausee, Austria',
-    story:
-      'The water was still enough to mirror the clouds. The exact moment I remembered that I forgot to submit my overdue homework.',
+    story: 'The water was still enough to mirror the clouds.',
     rotation: -3,
     tapeColor: 'mint',
   },

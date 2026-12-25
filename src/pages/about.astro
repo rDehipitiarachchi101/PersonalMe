@@ -7,7 +7,7 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 import Polaroid from '../components/Polaroid.astro';
 import Lightbox from '../components/Lightbox.astro';
 import { site } from '../data/site';
-import { intro, facts, photos } from '../data/scrapbook';
+import { cutout, intro, facts, photos } from '../data/scrapbook';
 ---
 
 <Base
@@ -22,8 +22,18 @@ import { intro, facts, photos } from '../data/scrapbook';
       </a>
 
       <header class="top">
-        <h1>About me</h1>
-        <p class="aside">(the non-resume version)</p>
+        <div class="title">
+          <h1>About me</h1>
+          <p class="aside">(the non-resume version)</p>
+        </div>
+        <img
+          class="cutout"
+          src={cutout.src}
+          alt={cutout.alt}
+          width={cutout.width}
+          height={cutout.height}
+          decoding="async"
+        />
       </header>
 
       <section class="intro" aria-label="Introduction">
@@ -265,9 +275,17 @@ import { intro, facts, photos } from '../data/scrapbook';
 
   .top {
     display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    border-bottom: 2px solid var(--rule);
+  }
+  .title {
+    display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.25rem 1rem;
+    padding-bottom: 1.25rem;
   }
   h1 {
     margin: 0;
@@ -284,6 +302,24 @@ import { intro, facts, photos } from '../data/scrapbook';
     font-size: 1.6rem;
     color: var(--accent);
     rotate: -2deg;
+  }
+
+  /* A sticker cutout standing on the line under the title */
+  .cutout {
+    flex: none;
+    width: clamp(6.5rem, 20vw, 11rem);
+    height: auto;
+    margin-right: clamp(0rem, 8vw, 7rem);
+    filter: drop-shadow(0 3px 5px rgb(40 20 20 / 0.28));
+  }
+  /* Room to spare beside the back link, so the title sits closer to the top */
+  @media (min-width: 761px) {
+    .cutout {
+      margin-top: -4.5rem;
+    }
+  }
+  :global([data-theme='dark']) .cutout {
+    filter: brightness(0.92) drop-shadow(0 3px 5px rgb(0 0 0 / 0.4));
   }
 
   .intro {
