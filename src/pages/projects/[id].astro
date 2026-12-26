@@ -284,9 +284,13 @@ function youtubeEmbed(link: string) {
     color: var(--accent);
     text-decoration: none;
   }
-  .back:hover,
   .back:focus-visible {
     text-decoration: underline;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .back:hover {
+      text-decoration: underline;
+    }
   }
   .badge {
     margin: 0 0 0.3rem;

@@ -146,10 +146,15 @@ const paired = id === 'lean-tracker';
     color: inherit;
     text-decoration: none;
   }
-  h3 a:hover,
   h3 a:focus-visible {
     text-decoration: underline;
     text-underline-offset: 0.15em;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    h3 a:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
   }
   .context {
     margin: 0.35rem 0 0;
@@ -203,8 +208,10 @@ const paired = id === 'lean-tracker';
       0 14px 32px rgb(0 0 0 / 0.24);
     transition: transform 0.25s;
   }
-  .previews:hover img {
-    transform: translateY(-3px);
+  @media (hover: hover) and (pointer: fine) {
+    .previews:hover img {
+      transform: translateY(-3px);
+    }
   }
   /* One screenshot with an animation taking the rest of the row */
   .paired img {

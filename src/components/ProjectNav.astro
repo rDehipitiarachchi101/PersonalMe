@@ -232,12 +232,17 @@ const { id, next } = Astro.props;
   [hidden] {
     display: none;
   }
-  a:hover,
-  button:hover {
-    background: var(--bar-soft);
+  @media (hover: hover) and (pointer: fine) {
+    a:hover,
+    button:hover {
+      background: var(--bar-soft);
+    }
+    button:hover {
+      filter: brightness(1.15);
+    }
   }
-  button:hover {
-    filter: brightness(1.15);
+  a:active {
+    scale: 0.97;
   }
   a:focus-visible,
   button:focus-visible {
@@ -306,9 +311,13 @@ const { id, next } = Astro.props;
     text-decoration: none;
     white-space: normal;
   }
-  ol :global(a:hover),
   ol :global([aria-current]) {
     background: var(--bar-soft);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    ol :global(a:hover) {
+      background: var(--bar-soft);
+    }
   }
   ol :global(a:focus-visible) {
     outline: 3px solid var(--bar-accent);

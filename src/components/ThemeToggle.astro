@@ -87,8 +87,10 @@ const { pinned = false } = Astro.props;
       filter 0.5s,
       transform 0.25s;
   }
-  .theme-toggle:hover {
-    transform: scale(1.08);
+  @media (hover: hover) and (pointer: fine) {
+    .theme-toggle:hover {
+      transform: scale(1.08);
+    }
   }
   .theme-toggle:focus-visible {
     outline: 3px solid #fff;

@@ -51,8 +51,13 @@
     width: 24px;
     height: 24px;
   }
-  .to-top:hover {
-    transform: translateY(-3px);
+  @media (hover: hover) and (pointer: fine) {
+    .to-top:hover {
+      transform: translateY(-3px);
+    }
+  }
+  .to-top:active {
+    scale: 0.97;
   }
   .to-top:focus-visible {
     outline: 3px solid #e9b96b;

@@ -170,8 +170,10 @@ const show = key || import.meta.env.DEV;
   :global([data-theme='dark']) button {
     --button-ink: #1e1b32;
   }
-  button:hover {
-    filter: brightness(1.08);
+  @media (hover: hover) and (pointer: fine) {
+    button:hover {
+      filter: brightness(1.08);
+    }
   }
   button:disabled {
     opacity: 0.6;

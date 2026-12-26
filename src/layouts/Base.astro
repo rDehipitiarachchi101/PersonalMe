@@ -52,6 +52,10 @@ const imageUrl = new URL('/og.jpg', Astro.site);
         document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
       })();
     </script>
+    <script is:inline>
+      // iPhones only show :active styles on pages that listen for touches
+      document.addEventListener('touchstart', () => {}, { passive: true });
+    </script>
   </head>
   <body>
     <slot />
@@ -126,6 +130,22 @@ const imageUrl = new URL('/og.jpg', Astro.site);
     --font-heading: 'Young Serif', Georgia, serif;
     --font-body: 'Karla Variable', system-ui, sans-serif;
     scroll-behavior: smooth;
+    /* No gray flash on tap: the pressed styles below replace it */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Pressed: everything tappable dims, and buttons also shrink a little */
+  button {
+    transition:
+      scale 0.12s ease-out,
+      opacity 0.12s ease-out;
+  }
+  a:active,
+  button:not(:disabled):active,
+  label:has([type='radio'], [type='checkbox']):active {
+    opacity: 0.7;
+  }
+  button:not(:disabled):active {
+    scale: 0.97;
   }
   body {
     margin: 0;

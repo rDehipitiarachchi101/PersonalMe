@@ -405,6 +405,11 @@ const boatShapes = [
     const open = boatButton.getAttribute('aria-expanded') === 'true';
     boatButton.setAttribute('aria-expanded', String(!open));
   });
+  document.addEventListener('pointerdown', (event) => {
+    if (!boatButton?.contains(event.target as Node)) {
+      boatButton?.setAttribute('aria-expanded', 'false');
+    }
+  });
 </script>
 
 <style>
@@ -582,11 +587,16 @@ const boatShapes = [
   .credit cite {
     font-style: italic;
   }
-  .boat:hover .credit,
   .boat button:focus-visible + .credit,
   .boat button[aria-expanded='true'] + .credit {
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .boat:hover .credit {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
   }
 
   .stars {
@@ -858,9 +868,18 @@ const boatShapes = [
     backdrop-filter: blur(4px);
     transition: background 0.2s;
   }
-  .jump a:hover,
   .jump a:focus-visible {
     background: rgb(255 248 236 / 0.3);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .jump a:hover {
+      background: rgb(255 248 236 / 0.3);
+    }
+  }
+  .jump a:active,
+  .social a:active,
+  .sky-link:active {
+    scale: 0.97;
   }
   .jump a:focus-visible {
     outline: 2px solid #fff;
@@ -896,9 +915,13 @@ const boatShapes = [
     backdrop-filter: blur(4px);
     transition: background 0.2s;
   }
-  .social a:hover,
   .social a:focus-visible {
     background: rgb(255 248 236 / 0.3);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .social a:hover {
+      background: rgb(255 248 236 / 0.3);
+    }
   }
   .social a:focus-visible {
     outline: 2px solid #fff;
@@ -946,10 +969,15 @@ const boatShapes = [
       transform 0.2s;
     text-shadow: 0 1px 8px rgb(20 20 70 / 0.8);
   }
-  .sky-link:hover .label,
   .sky-link:focus-visible .label {
     opacity: 1;
     transform: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sky-link:hover .label {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   /* Both lie on the sand: tilted as if dropped there, with a shadow underneath */
@@ -965,9 +993,13 @@ const boatShapes = [
       filter 0.3s,
       transform 0.25s;
   }
-  .mail:hover svg,
   .mail:focus-visible svg {
     transform: rotate(7deg) scale(1.08);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mail:hover svg {
+      transform: rotate(7deg) scale(1.08);
+    }
   }
   /* A faint glow so it stands out from the sand */
   .halo {
@@ -987,10 +1019,15 @@ const boatShapes = [
       filter 0.35s,
       transform 0.3s;
   }
-  .resume:hover,
   .resume:focus-visible {
     transform: scale(1.06);
     filter: drop-shadow(0 0 16px rgb(255 240 210 / 0.9));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .resume:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 16px rgb(255 240 210 / 0.9));
+    }
   }
   .resume svg {
     transform: rotate(-12deg);
@@ -1147,9 +1184,17 @@ const boatShapes = [
     font-size: 0.95rem;
     white-space: nowrap;
   }
-  .dig:hover,
+  /* In transform, not scale, so it stays centered */
+  .dig:active {
+    transform: translateX(-50%) scale(0.97);
+  }
   .dig:focus-visible {
     background: rgb(60 35 40 / 0.95);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .dig:hover {
+      background: rgb(60 35 40 / 0.95);
+    }
   }
 
   @media (max-width: 700px) {
@@ -1191,9 +1236,13 @@ const boatShapes = [
     .resume {
       transition: none;
     }
-    .resume:hover,
     .resume:focus-visible {
       transform: none;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .resume:hover {
+        transform: none;
+      }
     }
     .foam,
     .boat button,

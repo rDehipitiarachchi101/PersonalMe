@@ -133,9 +133,13 @@ for (const role of sortedExperience) {
     text-decoration-thickness: 1px;
     text-underline-offset: 0.18em;
   }
-  .org a:hover,
   .org a:focus-visible {
     color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .org a:hover {
+      color: var(--accent);
+    }
   }
   .dates {
     font-size: 0.95rem;

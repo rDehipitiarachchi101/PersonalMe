@@ -113,12 +113,16 @@ import { cutout, intro, facts, photos } from '../data/scrapbook';
 
 <script>
   // Quick facts: a tap (or click) pins a fact's photo open; leaving or
-  // tapping again closes it. Hover and keyboard focus are handled in CSS.
+  // tapping again or anywhere else closes it. Hover and keyboard focus are handled in CSS.
   document.querySelectorAll<HTMLButtonElement>('.peek').forEach((peek) => {
     const set = (open: boolean) => peek.setAttribute('aria-expanded', String(open));
     peek.addEventListener('click', () => set(peek.getAttribute('aria-expanded') !== 'true'));
     peek.closest('dd')!.addEventListener('mouseleave', () => set(false));
     peek.addEventListener('blur', () => set(false));
+    // iPhones don't focus a tapped button, so blur alone would miss a tap elsewhere
+    document.addEventListener('pointerdown', (event) => {
+      if (!peek.closest('dd')!.contains(event.target as Node)) set(false);
+    });
   });
 </script>
 
@@ -268,9 +272,13 @@ import { cutout, intro, facts, photos } from '../data/scrapbook';
     color: var(--accent);
     text-decoration: none;
   }
-  .back:hover,
   .back:focus-visible {
     text-decoration: underline;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .back:hover {
+      text-decoration: underline;
+    }
   }
 
   .top {
@@ -414,6 +422,10 @@ import { cutout, intro, facts, photos } from '../data/scrapbook';
     text-underline-offset: 0.2em;
     cursor: pointer;
   }
+  /* Reads as text, so it only dims when pressed */
+  .peek:active {
+    scale: none;
+  }
   .peek:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -447,12 +459,18 @@ import { cutout, intro, facts, photos } from '../data/scrapbook';
     width: 100%;
     height: auto;
   }
-  .index-card dd:hover .peek-photo,
   .peek:focus-visible + .peek-photo,
   .peek[aria-expanded='true'] + .peek-photo {
     opacity: 1;
     visibility: visible;
     transform: rotate(-4deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .index-card dd:hover .peek-photo {
+      opacity: 1;
+      visibility: visible;
+      transform: rotate(-4deg);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .peek-photo {

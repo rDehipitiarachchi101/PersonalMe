@@ -72,15 +72,24 @@ const { photo } = Astro.props;
       box-shadow 0.25s ease;
     touch-action: manipulation;
   }
-  /* Hover or focus: straighten, lift and come to the front */
-  .polaroid:hover,
-  .polaroid:focus-within {
+  /* Hover or keyboard focus: straighten, lift and come to the front */
+  .polaroid:has(:focus-visible) {
     z-index: 999;
     transform: translate(var(--dx), calc(var(--dy) - 6px)) rotate(0deg) scale(1.03);
     box-shadow:
       0 2px 4px rgb(40 20 20 / 0.22),
       0 16px 30px rgb(40 20 20 / 0.25),
       0 34px 60px rgb(40 20 20 / 0.18);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .polaroid:hover {
+      z-index: 999;
+      transform: translate(var(--dx), calc(var(--dy) - 6px)) rotate(0deg) scale(1.03);
+      box-shadow:
+        0 2px 4px rgb(40 20 20 / 0.22),
+        0 16px 30px rgb(40 20 20 / 0.25),
+        0 34px 60px rgb(40 20 20 / 0.18);
+    }
   }
   /* While dragging, follow the pointer with no easing */
   .polaroid.dragging {
@@ -94,6 +103,10 @@ const { photo } = Astro.props;
     border: 0;
     background: #1b2230;
     cursor: zoom-in;
+  }
+  /* The photo dims when pressed, but keeps filling its frame */
+  .open:active {
+    scale: none;
   }
   .open:focus-visible {
     outline: 3px solid var(--accent);
@@ -182,9 +195,13 @@ const { photo } = Astro.props;
     .polaroid {
       transition: none;
     }
-    .polaroid:hover,
-    .polaroid:focus-within {
+    .polaroid:has(:focus-visible) {
       transform: translate(var(--dx), var(--dy)) rotate(0deg);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .polaroid:hover {
+        transform: translate(var(--dx), var(--dy)) rotate(0deg);
+      }
     }
   }
 </style>
