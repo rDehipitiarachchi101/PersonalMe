@@ -58,10 +58,10 @@ export const facts: Fact[] = [
   },
   {
     label: 'Currently listening to',
-    value: '"So Many Details" by Toro y Moi',
+    value: '"Western" by Mk.gee',
     peek: {
       src: '/scrapbook/fact-song.webp',
-      alt: "Album cover of Toro y Moi's Anything in Return: a colorful engraved portrait of a man lifting round blue glasses, inside a wavy black frame",
+      alt: "Album cover of Mk.gee's A Museum Of Contradiction: a glowing CD beside a long-haired person looking down in the dark",
       width: 360,
       height: 360,
     },
