@@ -4,6 +4,7 @@
 // The envelope (contact form) and the crumpled resume (opens the PDF) lie on the sand.
 import { site } from '../data/site';
 import CrabBot from './CrabBot.astro';
+import PressNote from './PressNote.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
 // The boat's shapes, drawn twice: once as the boat and once flipped as its reflection.
@@ -82,6 +83,7 @@ const boatShapes = [
   <!-- Day/night switch: a sun in the sky, left of the cliff -->
   <div class="sky-toggle">
     <ThemeToggle />
+    <PressNote />
   </div>
 
   <!-- Shooting stars are added here by the script below -->
