@@ -10,6 +10,7 @@ import LeanCameraDemo from '../../components/LeanCameraDemo.astro';
 import LeanSensorDemo from '../../components/LeanSensorDemo.astro';
 import MealQuestDemo from '../../components/MealQuestDemo.astro';
 import PoseLoop from '../../components/PoseLoop.astro';
+import ProjectMorph from '../../components/ProjectMorph.astro';
 import ProjectNav from '../../components/ProjectNav.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
 import ProjectStory from '../../components/ProjectStory.astro';
@@ -69,6 +70,7 @@ function youtubeEmbed(link: string) {
 ---
 
 <Base title={`${title} | ${site.name}`} description={summary}>
+  <ProjectMorph slot="head" />
   <ThemeToggle pinned />
   <main class="underground">
     <article class:list={['page', { roomy: story.length > 0 }]}>
@@ -78,7 +80,7 @@ function youtubeEmbed(link: string) {
 
       <header>
         {inProgress && <p class="badge">In progress</p>}
-        <h1>{title}</h1>
+        <h1 data-morph="title">{title}</h1>
         {(context || award) && (
           <p class="context">
             {contextUrl ? (
@@ -177,7 +179,7 @@ function youtubeEmbed(link: string) {
         <ProjectStory story={story} screenshots={screenshots} panelColor={panelColor} />
       )}
       {story.length === 0 && screenshots.length > 0 && (
-        <ul class="shots" tabindex="0" aria-label="Screenshots">
+        <ul class="shots" data-morph="picture" tabindex="0" aria-label="Screenshots">
           {screenshots.map((shot) => (
             <li style={`--ratio: ${shot.width / shot.height}`}>
               <figure>
@@ -301,6 +303,8 @@ function youtubeEmbed(link: string) {
     color: var(--building);
   }
   h1 {
+    /* Only as wide as its words, so the title moves smoothly from its card */
+    width: fit-content;
     margin: 0;
     font-size: clamp(2rem, 6vw, 3.2rem);
     line-height: 1.1;

@@ -1,0 +1,165 @@
+---
+// The robot crab's drawing, shared by the beach (CrabBot) and the tunnel (DigTunnel).
+// It fills its parent's width. A parent with the class "walking" or "digging" sets it moving.
+const leg = 'M31 42 L17 45 L11 59 M33 45 L22 50 L19 61 M36 47 L30 53 L29 62';
+---
+
+<svg viewBox="0 0 96 66" aria-hidden="true">
+  <ellipse class="shadow" cx="48" cy="61" rx="38" ry="4"></ellipse>
+  <g class="legs a">
+    <path d={leg}></path>
+  </g>
+  <g class="legs b" transform="matrix(-1 0 0 1 96 0)">
+    <path d={leg}></path>
+  </g>
+  <g class="body">
+    <path class="wire" d="M48 22 V9"></path>
+    <circle class="beacon" cx="48" cy="7" r="3"></circle>
+    <g class="claw left">
+      <path class="arm" d="M28 38 L14 32 L13 25"></path>
+      <path
+        class="pincer"
+        d="M13 27 Q2 24 4 13 Q6 7 12 6 L12 15 L17 7 Q24 12 21 20 Q19 26 13 27Z"
+      ></path>
+    </g>
+    <g class="claw right">
+      <path class="arm" d="M68 38 L82 32 L83 25"></path>
+      <path
+        class="pincer"
+        d="M83 27 Q94 24 92 13 Q90 7 84 6 L84 15 L79 7 Q72 12 75 20 Q77 26 83 27Z"
+      ></path>
+    </g>
+    <path class="shell" d="M23 41 Q23 21 48 21 Q73 21 73 41 Q73 52 48 52 Q23 52 23 41Z"></path>
+    <path class="belly" d="M24 43 Q48 49 72 43 Q70 52 48 52 Q26 52 24 43Z"></path>
+    <path class="shine" d="M30 34 Q34 26 44 25"></path>
+    <rect class="screen" x="33" y="28" width="30" height="13" rx="6.5"></rect>
+    <g class="eyes">
+      <circle cx="41" cy="34.5" r="2.8"></circle>
+      <circle cx="55" cy="34.5" r="2.8"></circle>
+    </g>
+  </g>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    transition: filter 0.8s;
+  }
+  :global([data-theme='dark']) svg {
+    filter: brightness(0.72) saturate(0.85);
+  }
+
+  .shadow {
+    fill: rgb(50 30 20 / 0.3);
+  }
+  .legs path,
+  .arm,
+  .wire {
+    fill: none;
+    stroke: #55606f;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .wire {
+    stroke-width: 2;
+  }
+  .shell,
+  .pincer {
+    fill: #dd5f3e;
+  }
+  .belly {
+    fill: #a83f2b;
+  }
+  .shine {
+    fill: none;
+    stroke: #ffb196;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .screen {
+    fill: #1c2436;
+  }
+  .eyes {
+    fill: #7ff0e0;
+    transform-origin: 48px 34.5px;
+    animation: blink 5s infinite;
+  }
+  .beacon {
+    fill: #ffd25e;
+    animation: beacon 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,
+    95%,
+    100% {
+      transform: none;
+    }
+    97.5% {
+      transform: scaleY(0.1);
+    }
+  }
+  @keyframes beacon {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  :global(.walking) .body {
+    animation: crab-bob 0.24s ease-in-out infinite alternate;
+  }
+  :global(.walking) .legs path {
+    transform-origin: 34px 44px;
+    animation: scuttle 0.16s ease-in-out infinite alternate;
+  }
+  :global(.walking) .b path {
+    animation-delay: -0.16s;
+  }
+  :global(.digging) .body {
+    animation: crab-bob 0.14s ease-in-out infinite alternate;
+  }
+  :global(.digging) .claw {
+    animation: scoop 0.2s ease-in-out infinite alternate;
+  }
+  .left {
+    --scoop: -60deg;
+    transform-origin: 28px 38px;
+  }
+  .right {
+    --scoop: 60deg;
+    transform-origin: 68px 38px;
+  }
+  :global(.digging) .right {
+    animation-delay: -0.2s;
+  }
+  @keyframes crab-bob {
+    to {
+      transform: translateY(2.5px);
+    }
+  }
+  @keyframes scuttle {
+    from {
+      transform: rotate(-9deg);
+    }
+    to {
+      transform: rotate(9deg);
+    }
+  }
+  @keyframes scoop {
+    to {
+      transform: rotate(var(--scoop));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+    .eyes,
+    .beacon {
+      animation: none;
+    }
+  }
+</style>

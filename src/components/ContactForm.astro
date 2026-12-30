@@ -12,47 +12,63 @@ const show = key || import.meta.env.DEV;
     <h2 id="contact-title">Send me a message</h2>
     <p class="lede">Questions, opportunities or just hello: it goes straight to my inbox.</p>
 
-    <form class="card" action="https://api.web3forms.com/submit" method="POST" data-key={key}>
-      <input type="hidden" name="access_key" value={key} />
-      <input type="hidden" name="subject" value="New message from rison.dehip.dev" />
-      <input type="hidden" name="from_name" value="Portfolio contact form" />
-      {/* Spam trap: hidden from people, but bots tend to tick it */}
-      <input type="checkbox" name="botcheck" class="trap" tabindex="-1" autocomplete="off" />
+    <div class="desk">
+      <form class="card" action="https://api.web3forms.com/submit" method="POST" data-key={key}>
+        <input type="hidden" name="access_key" value={key} />
+        <input type="hidden" name="subject" value="New message from rison.dehip.dev" />
+        <input type="hidden" name="from_name" value="Portfolio contact form" />
+        {/* Spam trap: hidden from people, but bots tend to tick it */}
+        <input type="checkbox" name="botcheck" class="trap" tabindex="-1" autocomplete="off" />
 
-      <label for="contact-name">Name</label>
-      <input
-        id="contact-name"
-        name="name"
-        type="text"
-        placeholder="Your name"
-        autocomplete="name"
-        required
-      />
+        <label for="contact-name">Name</label>
+        <input
+          id="contact-name"
+          name="name"
+          type="text"
+          placeholder="Your name"
+          autocomplete="name"
+          required
+        />
 
-      <label for="contact-email">Email</label>
-      <input
-        id="contact-email"
-        name="email"
-        type="email"
-        placeholder="your.email@example.com"
-        autocomplete="email"
-        required
-      />
+        <label for="contact-email">Email</label>
+        <input
+          id="contact-email"
+          name="email"
+          type="email"
+          placeholder="your.email@example.com"
+          autocomplete="email"
+          required
+        />
 
-      <label for="contact-message">Message</label>
-      <textarea
-        id="contact-message"
-        name="message"
-        rows="5"
-        placeholder="Your message here…"
-        required
-      />
+        <label for="contact-message">Message</label>
+        <textarea
+          id="contact-message"
+          name="message"
+          rows="5"
+          placeholder="Your message here…"
+          required
+        />
 
-      <button type="submit">
-        Send message <span aria-hidden="true">→</span>
-      </button>
-      <p class="status" role="status" aria-live="polite" />
-    </form>
+        <button type="submit">
+          Send message <span aria-hidden="true">→</span>
+        </button>
+        <p class="status" role="status" aria-live="polite" />
+      </form>
+      {/* Shown over the folded-up form once the message is sent */}
+      <div class="sent" tabindex="-1" hidden>
+        <svg class="envelope" viewBox="0 0 64 48" aria-hidden="true">
+          <rect x="3" y="4" width="58" height="41" rx="4" fill="#eadcb6" />
+          <path d="M4 44 L27 24 M60 44 L37 24" stroke="#b9a37b" stroke-width="2" />
+          <path class="flap" d="M4 5 L32 28 L60 5 Z" />
+          <circle class="seal" cx="32" cy="26" r="5" fill="#dd5f3e" />
+        </svg>
+        <div class="words">
+          <h3>It's on its way</h3>
+          <p class="thanks"></p>
+          <button type="button">Write another</button>
+        </div>
+      </div>
+    </div>
   </section>
 )}
 
@@ -61,6 +77,88 @@ const show = key || import.meta.env.DEV;
   const form = document.querySelector<HTMLFormElement>('#contact form');
   const status = form?.querySelector<HTMLElement>('.status');
   const button = form?.querySelector<HTMLButtonElement>('button');
+  const sent = document.querySelector<HTMLElement>('#contact .sent');
+
+  let steps: Animation[] = [];
+
+  /** Folds the form into an envelope, sends it off, and leaves a thank-you in its place */
+  async function sendOff(name: string) {
+    if (!form || !sent) return;
+    const words = sent.querySelector<HTMLElement>('.words')!;
+    const envelope = sent.querySelector<SVGElement>('.envelope')!;
+    const part = (selector: string) => envelope.querySelector(selector)!;
+    sent.querySelector('.thanks')!.textContent = `Thanks, ${name}! I'll write back soon.`;
+    form.inert = true;
+    sent.hidden = false;
+    // Moves focus off the hidden form, which also reads the thank-you out loud
+    sent.focus({ preventScroll: true });
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const ease = 'cubic-bezier(0.4, 0.1, 0.3, 1)';
+      const both = { easing: ease, fill: 'both' } as const;
+      steps = [
+        form.animate(
+          [
+            { transform: 'none', opacity: 1 },
+            { transform: 'scale(0.55, 0.22)', opacity: 1, offset: 0.7 },
+            { transform: 'scale(0.2, 0.1)', opacity: 0 },
+          ],
+          { ...both, duration: 650 },
+        ),
+        envelope.animate(
+          [
+            { transform: 'scale(0.7)', opacity: 0 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { ...both, duration: 300, delay: 430 },
+        ),
+        part('.flap').animate([{ transform: 'scaleY(-0.8)' }, { transform: 'none' }], {
+          ...both,
+          duration: 350,
+          delay: 750,
+        }),
+        part('.seal').animate([{ transform: 'scale(0)' }, { transform: 'none' }], {
+          ...both,
+          duration: 220,
+          delay: 1080,
+        }),
+        envelope.animate(
+          [
+            { transform: 'none', opacity: 1 },
+            { transform: 'translate(-14px, 10px) rotate(-5deg)', opacity: 1, offset: 0.25 },
+            { transform: 'translate(210px, -260px) rotate(14deg) scale(0.45)', opacity: 0 },
+          ],
+          { easing: 'ease-in-out', fill: 'forwards', duration: 900, delay: 1450 },
+        ),
+        words.animate(
+          [
+            { transform: 'translateY(10px)', opacity: 0 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { ...both, duration: 400, delay: 2000 },
+        ),
+      ];
+      await Promise.allSettled(steps.map((step) => step.finished));
+      // "Write another" was pressed before the envelope got away: the form is already back
+      if (sent.hidden) return;
+      form.style.visibility = 'hidden';
+      envelope.style.visibility = 'hidden';
+      for (const step of steps) step.cancel();
+    } else {
+      form.style.visibility = 'hidden';
+      envelope.style.visibility = 'hidden';
+    }
+  }
+
+  sent?.querySelector('button')?.addEventListener('click', () => {
+    if (!form) return;
+    sent.hidden = true;
+    for (const step of steps) step.cancel();
+    form.inert = false;
+    form.style.visibility = '';
+    sent.querySelector<SVGElement>('.envelope')!.style.visibility = '';
+    form.querySelector<HTMLInputElement>('#contact-name')!.focus({ preventScroll: true });
+  });
 
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -81,9 +179,9 @@ const show = key || import.meta.env.DEV;
       });
       const result = await response.json();
       if (!result.success) throw new Error(result.message);
-      form.reset();
-      status.textContent = 'Thanks! Your message is on its way.';
-      status.dataset.state = 'ok';
+      const name = String(new FormData(form).get('name')).trim().split(/\s+/)[0];
+      status.textContent = '';
+      sendOff(name || 'you').then(() => form.reset());
     } catch {
       status.textContent = "That didn't send. Please try again, or email me directly.";
       status.dataset.state = 'error';
@@ -119,6 +217,49 @@ const show = key || import.meta.env.DEV;
     box-shadow:
       inset 0 0 0 1px var(--edge),
       0 18px 40px rgb(40 20 20 / 0.25);
+  }
+  /* The form keeps its space while it's away, so nothing below jumps */
+  .desk {
+    position: relative;
+  }
+  .sent {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    color: #f3e6d2;
+    outline: none;
+  }
+  .sent[hidden] {
+    display: none;
+  }
+  .sent > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .envelope {
+    width: 150px;
+    overflow: visible;
+    filter: drop-shadow(0 10px 16px rgb(20 8 16 / 0.45));
+  }
+  .flap {
+    fill: #f3e7c6;
+    stroke: #b9a37b;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    transform-origin: 32px 4px;
+  }
+  .seal {
+    transform-origin: 32px 26px;
+  }
+  .sent h3 {
+    margin: 0;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+  }
+  .thanks {
+    margin: 0.3rem 0 0;
   }
   label {
     margin-top: 0.8rem;
@@ -183,9 +324,6 @@ const show = key || import.meta.env.DEV;
     margin: 0.4rem 0 0;
     min-height: 1.4em;
     font-size: 0.95rem;
-  }
-  .status[data-state='ok'] {
-    color: var(--building);
   }
   .status[data-state='error'] {
     color: var(--context);

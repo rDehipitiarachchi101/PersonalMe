@@ -36,7 +36,7 @@ const paired = id === 'lean-tracker';
 
 <article id={`project-${id}`} class="card">
   <div class="main">
-    <h3>
+    <h3 data-morph="title">
       <a href={page}>{title}</a>
     </h3>
     <!-- The status sits after the title, so in reading order (screen readers,
@@ -98,6 +98,7 @@ const paired = id === 'lean-tracker';
        "View project" above is the same link */
     <a
       class:list={['previews', { paired }]}
+      data-morph="picture"
       href={page}
       tabindex="-1"
       aria-hidden="true"
@@ -139,6 +140,8 @@ const paired = id === 'lean-tracker';
       0 18px 40px rgb(40 20 20 / 0.25);
   }
   h3 {
+    /* Only as wide as its words, so the title moves smoothly to its page */
+    width: fit-content;
     margin: 0;
     font-size: clamp(1.4rem, 3vw, 1.9rem);
   }

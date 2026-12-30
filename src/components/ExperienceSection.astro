@@ -6,6 +6,9 @@ import { sortedExperience, dateRange } from '../data/experience';
 const projects = await getCollection('projects');
 const titleOf = new Map(projects.map((p) => [p.id, p.data.title]));
 
+// Every title is one stop on the path, counted from the top, so the line can draw in order
+let stop = 0;
+
 // Fail the build on a link to a project that doesn't exist.
 for (const role of sortedExperience) {
   for (const title of [role, ...(role.earlier ?? [])]) {
@@ -24,7 +27,7 @@ for (const role of sortedExperience) {
     {sortedExperience.map((role) =>
       role.earlier ? (
         /* A promotion: the org once, then each title with its own dates, newest first */
-        <li class="row">
+        <li class="row promoted">
           <h3>
             {role.orgUrl ? (
               <a href={role.orgUrl} target="_blank" rel="noopener">
@@ -36,7 +39,7 @@ for (const role of sortedExperience) {
           </h3>
           <ol class="titles">
             {[role, ...role.earlier].map((title) => (
-              <li>
+              <li class:list={['stop', { now: !title.end }]} style={`--n: ${stop++}`}>
                 <div class="head">
                   <h4>{title.role}</h4>
                   <span class="dates">{dateRange(title)}</span>
@@ -54,36 +57,57 @@ for (const role of sortedExperience) {
           </ol>
         </li>
       ) : (
-        <li class="row">
-          <div class="head">
-            <h3>
-              {role.role}{' '}
-              <span class="org">
-                ·{' '}
-                {role.orgUrl ? (
-                  <a href={role.orgUrl} target="_blank" rel="noopener">
-                    {role.org}
-                  </a>
-                ) : (
-                  role.org
-                )}
-              </span>
-            </h3>
-            <span class="dates">{dateRange(role)}</span>
+        <li class:list={['row', { now: !role.end }]} style={`--n: ${stop++}`}>
+          <div class="stop">
+            <div class="head">
+              <h3>
+                {role.role}{' '}
+                <span class="org">
+                  ·{' '}
+                  {role.orgUrl ? (
+                    <a href={role.orgUrl} target="_blank" rel="noopener">
+                      {role.org}
+                    </a>
+                  ) : (
+                    role.org
+                  )}
+                </span>
+              </h3>
+              <span class="dates">{dateRange(role)}</span>
+            </div>
+            <p class="summary">{role.summary}</p>
+            {role.projects && (
+              <p class="links">
+                {role.projects.map((id) => (
+                  <a href={`/projects/${id}/`}>{titleOf.get(id)}</a>
+                ))}
+              </p>
+            )}
           </div>
-          <p class="summary">{role.summary}</p>
-          {role.projects && (
-            <p class="links">
-              {role.projects.map((id) => (
-                <a href={`/projects/${id}/`}>{titleOf.get(id)}</a>
-              ))}
-            </p>
-          )}
         </li>
       ),
     )}
   </ol>
 </section>
+
+<script>
+  // The path draws itself once, when the section comes up from below. If it's already on
+  // screen (a link straight to it), it just stays drawn.
+  const section = document.querySelector('.experience');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (section && !still && section.getBoundingClientRect().top > innerHeight) {
+    section.classList.add('undrawn');
+    const arrival = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        section.classList.replace('undrawn', 'drawing');
+        arrival.disconnect();
+      },
+      { rootMargin: '0px 0px -30% 0px' },
+    );
+    arrival.observe(section);
+  }
+</script>
 
 <style>
   .experience {
@@ -106,7 +130,11 @@ for (const role of sortedExperience) {
     overflow: hidden;
   }
   .row {
-    padding: clamp(1rem, 2.5vw, 1.5rem) clamp(1.25rem, 3vw, 2rem);
+    --pad-y: clamp(1rem, 2.5vw, 1.5rem);
+    --pad-x: clamp(1.25rem, 3vw, 2rem);
+    --dot: 0.4rem; /* from the top of a title to its dot */
+    position: relative;
+    padding: var(--pad-y) var(--pad-x);
   }
   .row + .row {
     border-top: 1px solid var(--rule);
@@ -161,43 +189,143 @@ for (const role of sortedExperience) {
     color: var(--accent);
   }
 
-  /* Titles at one org, joined by a line: a filled dot is the current title */
   .titles {
+    position: relative;
     margin: 0.75rem 0 0;
     padding: 0;
     list-style: none;
   }
-  .titles li {
+  .titles li + li {
+    margin-top: 1.25rem;
+  }
+
+  /* The path: a dot for every title, joined by one line. Filled dots are current roles.
+     Each stop draws the line from under its own dot to the end of its row (or to the next
+     title), and the next row carries it on down to its dot. */
+  .promoted > h3 {
+    padding-left: 1.6rem;
+  }
+  .stop {
     position: relative;
-    padding: 0 0 1.25rem 1.6rem;
+    padding-left: 1.6rem;
   }
-  .titles li:last-child {
-    padding-bottom: 0;
-  }
-  .titles li::before {
+  .stop::before,
+  .stop > .head::before {
     content: '';
     position: absolute;
-    z-index: 1;
     left: 0;
-    top: 0.4rem;
+    top: var(--dot);
     box-sizing: border-box;
     width: 12px;
     height: 12px;
     border: 2px solid var(--accent);
     border-radius: 50%;
-    background: var(--paper);
   }
-  .titles li:first-child::before {
+  .now.stop::before,
+  .now > .stop::before {
     background: var(--accent);
   }
-  .titles li:not(:last-child)::after {
+  .stop::after,
+  .row + .row:not(.promoted)::before,
+  .row + .promoted .titles::before {
     content: '';
     position: absolute;
     left: 5px;
-    top: 0.4rem;
-    bottom: -0.4rem;
     width: 2px;
-    background: var(--rule);
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+    transform-origin: top;
+  }
+  .stop::after {
+    top: calc(var(--dot) + 12px);
+    bottom: calc(-1 * var(--pad-y));
+  }
+  .titles .stop:not(:last-child)::after {
+    bottom: calc(-1.25rem - var(--dot));
+  }
+  .row + .row:not(.promoted)::before {
+    left: calc(var(--pad-x) + 5px);
+    top: 0;
+    height: calc(var(--pad-y) + var(--dot));
+  }
+  /* Up past the org's name, however many lines that takes; the row cuts it off */
+  .row + .promoted {
+    overflow: clip;
+  }
+  .row + .promoted .titles::before {
+    bottom: calc(100% - var(--dot));
+    height: 20rem;
+  }
+  .row:last-child > .stop::after,
+  .row:last-child .stop:last-child::after {
+    content: none;
+  }
+  /* Roles I still have give off a slow pulse */
+  .stop > .head::before {
+    content: none;
+  }
+  .now.stop > .head::before,
+  .now > .stop > .head::before {
+    content: '';
+    background: var(--accent);
+    animation: still-here 2.8s ease-out infinite;
+  }
+  @keyframes still-here {
+    from {
+      opacity: 0;
+      scale: 1;
+    }
+    8% {
+      opacity: 0.5;
+    }
+    70%,
+    to {
+      opacity: 0;
+      scale: 2.4;
+    }
+  }
+
+  /* Drawing it, from the script above: the line grows and each dot pops as it gets there */
+  .experience {
+    --step: 0.3s;
+  }
+  .experience:global(.undrawn) .stop::after,
+  .experience:global(.undrawn) .row::before {
+    scale: 1 0;
+  }
+  .experience:global(.undrawn) .stop::before {
+    scale: 0;
+  }
+  .experience:global(.undrawn) .head::before {
+    visibility: hidden;
+  }
+  .experience:global(.drawing) .stop::after {
+    animation: path-line var(--step) linear calc(var(--n) * var(--step)) backwards;
+  }
+  .experience:global(.drawing) .row::before {
+    animation: path-line 0.08s linear calc(var(--n) * var(--step) - 0.08s) backwards;
+  }
+  .experience:global(.drawing) .stop::before {
+    animation: path-dot 0.3s cubic-bezier(0.22, 0.8, 0.3, 1) calc(var(--n) * var(--step)) backwards;
+  }
+  .experience:global(.drawing) .head::before {
+    animation-delay: 2.8s;
+    animation-fill-mode: backwards;
+  }
+  @keyframes path-line {
+    from {
+      scale: 1 0;
+    }
+  }
+  @keyframes path-dot {
+    from {
+      scale: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .now.stop > .head::before,
+    .now > .stop > .head::before {
+      content: none;
+    }
   }
   h4 {
     margin: 0;

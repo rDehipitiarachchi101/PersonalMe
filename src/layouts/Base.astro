@@ -56,6 +56,15 @@ const imageUrl = new URL('/og.jpg', Astro.site);
       // iPhones only show :active styles on pages that listen for touches
       document.addEventListener('touchstart', () => {}, { passive: true });
     </script>
+    <!-- Pages fade into each other instead of cutting (ProjectMorph.astro builds on this).
+         Kept in the page itself so the browser sees it before it draws anything. -->
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
     <!-- Page-specific scripts that must run before the first paint -->
     <slot name="head" />
   </head>

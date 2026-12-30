@@ -40,3 +40,17 @@ export const skills: SkillGroup[] = [
     skills: ['AWS Certified Cloud Practitioner'],
   },
 ];
+
+// Each skill links to the projects that list it as a tool. Where a project uses a different
+// name for the same thing, it's written here.
+export const toolsBehind: Record<string, string[]> = {
+  Java: ['Java 21'],
+  SQL: ['PostgreSQL'],
+  MediaPipe: ['MediaPipe Pose'],
+  'Claude API': ['Anthropic SDK (Claude Opus)'],
+  'ESP32-S3 (C++)': ['ESP32-S3 (M5Stack Capsule)'],
+  'IMU sensor fusion': ['Madgwick sensor fusion'],
+  Git: ['Git / pull requests'],
+  'CI/CD': ['GitHub Actions'],
+  'Automated testing': ['Swift Testing', 'Testcontainers'],
+};

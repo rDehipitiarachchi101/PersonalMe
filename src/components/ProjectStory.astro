@@ -27,9 +27,9 @@ const chapters = story.map((chapter) => {
 ---
 
 <div class="story" style={panelColor && `--panel-color: ${panelColor}`}>
-  {chapters.map((chapter) => (
+  {chapters.map((chapter, i) => (
     <section class:list={['chapter', { wide: chapter.wide, flip: chapter.flip }]}>
-      <div class="shots">
+      <div class="shots" data-morph={i === 0 ? 'picture' : undefined}>
         {chapter.shots.map((shot) => (
           <figure style={`--ratio: ${shot.width / shot.height}`}>
             <img

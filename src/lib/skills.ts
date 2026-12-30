@@ -1,0 +1,29 @@
+import { getSortedProjects } from './projects';
+import { skills, toolsBehind } from '../data/skills';
+
+/** Which projects used each skill, going by the tools each project lists */
+export async function projectsBySkill() {
+  const projects = await getSortedProjects();
+  const allTools = new Set(projects.flatMap((project) => project.data.tools));
+
+  // Fail the build on a tool name no project lists any more, instead of losing the link quietly
+  for (const [skill, tools] of Object.entries(toolsBehind)) {
+    const missing = tools.find((tool) => !allTools.has(tool));
+    if (missing) throw new Error(`Skill "${skill}" counts an unknown project tool "${missing}"`);
+  }
+
+  const used = new Map<string, { id: string; title: string }[]>();
+  for (const skill of skills.flatMap((group) => group.skills)) {
+    const names = [skill, ...(toolsBehind[skill] ?? [])];
+    const matches = projects.filter((project) =>
+      project.data.tools.some((tool) => names.includes(tool)),
+    );
+    if (matches.length > 0) {
+      used.set(
+        skill,
+        matches.map(({ id, data }) => ({ id, title: data.title })),
+      );
+    }
+  }
+  return used;
+}

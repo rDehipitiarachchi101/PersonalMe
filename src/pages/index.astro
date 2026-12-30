@@ -6,17 +6,30 @@ import ExperienceSection from '../components/ExperienceSection.astro';
 import OpenSourceSection from '../components/OpenSourceSection.astro';
 import SkillsSection from '../components/SkillsSection.astro';
 import BackToTop from '../components/BackToTop.astro';
+import Buried from '../components/Buried.astro';
 import ContactForm from '../components/ContactForm.astro';
+import DigTunnel from '../components/DigTunnel.astro';
+import ProjectMorph from '../components/ProjectMorph.astro';
 import { site } from '../data/site';
 import { getSortedProjects } from '../lib/projects';
 
 const projects = await getSortedProjects();
+
+// Where the crab's sign points, in page order
+const stops = [
+  { id: 'experience', label: 'Experience' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'open-source', label: 'Open source' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'contact', label: 'Contact' },
+];
 ---
 
 <Base
   title={`${site.name} | Portfolio`}
   description={`${site.name}: ${site.titles.join(', ')}. Portfolio and projects.`}
 >
+  <ProjectMorph slot="head" />
   <!-- Decide before the first paint whether the beach builds itself. The intro is only CSS
        animations under [data-intro], so without that attribute the page is simply finished. -->
   <script is:inline slot="head">
@@ -48,9 +61,12 @@ const projects = await getSortedProjects();
   <BeachScene />
 
   <main class="underground">
+    <DigTunnel stops={stops} />
     <div class="inner">
+      <Buried kind="shell" at="72%" first />
       <ExperienceSection />
 
+      <Buried kind="fossil" at="86%" />
       <section id="projects" class="projects" aria-labelledby="projects-title">
         <h2 id="projects-title">Projects</h2>
         <p class="lede">Dug up from beneath the sand: current work first, then newest.</p>
@@ -61,8 +77,11 @@ const projects = await getSortedProjects();
         </div>
       </section>
 
+      <Buried kind="chip" at="64%" />
       <OpenSourceSection />
+      <Buried kind="piano" at="80%" />
       <SkillsSection />
+      <Buried kind="boot" at="68%" />
       <ContactForm />
     </div>
 
@@ -109,6 +128,7 @@ const projects = await getSortedProjects();
     box-sizing: border-box;
   }
   .inner {
+    position: relative;
     max-width: 960px;
     margin: 0 auto;
   }

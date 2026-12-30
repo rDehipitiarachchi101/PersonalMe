@@ -1,0 +1,69 @@
+---
+// Opening a project carries the card's title and picture to their places on its page, and
+// going back carries them home. The browser does the moving (cross-document view transitions,
+// switched on in Base.astro); browsers without them just open the page.
+// Goes in the <head> of the homepage and the project pages. The moving parts are marked
+// data-morph="title" and data-morph="picture".
+---
+
+<script is:inline>
+  (() => {
+    const projectIn = (url) => new URL(url).pathname.match(/^\/projects\/([^/]+)/)?.[1];
+    const here = projectIn(location.href);
+
+    // Coming back from a project: wait until its card has loaded, so there's somewhere to land
+    if (!here && document.referrer.startsWith(location.origin) && projectIn(document.referrer)) {
+      const wait = document.createElement('link');
+      wait.rel = 'expect';
+      wait.blocking = 'render';
+      wait.href = '#open-source';
+      document.head.append(wait);
+    }
+
+    /** Names the parts of the project that's being opened or closed */
+    function mark(transition, url) {
+      if (!transition || !url) return;
+      const there = projectIn(url);
+      // Only between the homepage and a project; other pages just cross-fade
+      if (Boolean(here) === Boolean(there) || (!here && location.pathname !== '/')) return;
+      if (here && new URL(url).pathname !== '/') return;
+      const area = here ? document : document.getElementById(`project-${there}`);
+      // "Back to projects" links to the card, but the browser may not have scrolled there yet
+      if (area?.id && location.hash === `#${area.id}`) area.scrollIntoView({ behavior: 'instant' });
+      const parts = [];
+      for (const kind of ['title', 'picture']) {
+        const part = area?.querySelector(`[data-morph='${kind}']`);
+        const box = part?.getBoundingClientRect();
+        // Something off screen would fly in from nowhere
+        if (!box?.height || box.bottom < 0 || box.top > innerHeight) continue;
+        part.style.viewTransitionName = `project-${kind}`;
+        parts.push(part);
+      }
+      const clear = () => parts.forEach((part) => (part.style.viewTransitionName = ''));
+      transition.finished.then(clear, clear);
+    }
+    addEventListener('pageswap', (e) => mark(e.viewTransition, e.activation?.entry.url));
+    addEventListener('pagereveal', (e) =>
+      mark(e.viewTransition, window.navigation?.activation?.from?.url),
+    );
+  })();
+</script>
+
+<style is:global>
+  ::view-transition-group(project-title),
+  ::view-transition-group(project-picture) {
+    animation-duration: 0.5s;
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  ::view-transition-group(project-picture) {
+    overflow: clip;
+    border-radius: 14px;
+  }
+  /* The two pictures have different shapes: fill the moving frame instead of stretching */
+  ::view-transition-old(project-picture),
+  ::view-transition-new(project-picture) {
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+</style>

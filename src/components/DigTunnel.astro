@@ -1,0 +1,220 @@
+---
+// The robot crab leaves the beach and digs down beside the page as you scroll. It shows how
+// far down you are, uncovers the buried things it passes (Buried.astro), and on wide screens
+// carries a sign to the next section. Put it first inside the underground's <main>.
+// Without JavaScript, or with reduced motion, there's no tunnel and nothing is covered.
+import RobotCrab from './RobotCrab.astro';
+
+interface Props {
+  /** Sections in page order: the id to jump to and the word on the sign */
+  stops: { id: string; label: string }[];
+}
+const { stops } = Astro.props;
+---
+
+<!-- Hidden from screen readers and Tab: the beach already links to these sections -->
+<dig-tunnel data-stops={JSON.stringify(stops)} aria-hidden="true" hidden>
+  <!-- Two boxes sliding opposite ways uncover the tunnel without redrawing it -->
+  <div class="window" data-window>
+    <svg data-tunnel>
+      <path class="rim" data-path></path>
+      <path class="hole" data-path></path>
+    </svg>
+  </div>
+  <a class="digger" data-digger href="#top" tabindex="-1">
+    <span class="crab">
+      <RobotCrab />
+    </span>
+    <span class="sign" data-sign></span>
+  </a>
+</dig-tunnel>
+
+<script>
+  class DigTunnel extends HTMLElement {
+    #ground = this.parentElement!;
+    #beachCrab = document.querySelector('crab-bot');
+    #window = this.querySelector<HTMLElement>('[data-window]')!;
+    #tunnel = this.querySelector<SVGElement>('[data-tunnel]')!;
+    #digger = this.querySelector<HTMLAnchorElement>('[data-digger]')!;
+    #sign = this.querySelector<HTMLElement>('[data-sign]')!;
+    #stops: { id: string; label: string }[] = JSON.parse(this.dataset.stops!);
+    #stopTops: number[] = [];
+    #buried: { item: Element; y: number }[] = [];
+    #height = 0;
+    #middle = 0;
+    #sway = 0;
+    #y: number | undefined; // how deep the crab is, in px from the top of the ground
+    #frame = 0;
+    #cleanup = new AbortController();
+    #resize = new ResizeObserver(() => this.#measure());
+
+    connectedCallback() {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      this.hidden = false;
+      for (const item of document.querySelectorAll('[data-buried]')) item.classList.add('covered');
+      const { signal } = this.#cleanup;
+      addEventListener('scroll', () => this.#wake(), { passive: true, signal });
+      addEventListener('resize', () => this.#measure(), { signal });
+      this.#resize.observe(this.#ground); // also measures the first time
+    }
+
+    disconnectedCallback() {
+      this.#cleanup.abort();
+      this.#resize.disconnect();
+      cancelAnimationFrame(this.#frame);
+    }
+
+    #x(y: number) {
+      return this.#middle + this.#sway * (Math.sin(y / 170) * 0.65 + Math.sin(y / 71) * 0.35);
+    }
+
+    #measure() {
+      const top = this.#ground.getBoundingClientRect().top;
+      const depth = (el: Element | null) => (el ? el.getBoundingClientRect().top - top : Infinity);
+      this.#height = this.#ground.clientHeight;
+      this.#middle = this.clientWidth / 2;
+      this.#sway = this.clientWidth * 0.13;
+      this.#stopTops = this.#stops.map((stop) => depth(document.getElementById(stop.id)));
+      this.#buried = [...document.querySelectorAll('[data-buried]')].map((item) => ({
+        item,
+        y: depth(item.parentElement),
+      }));
+
+      let d = `M${this.#x(-40)} -40`;
+      for (let y = 0; y <= this.#height; y += 16) d += `L${this.#x(y).toFixed(1)} ${y}`;
+      this.#tunnel.setAttribute('height', String(this.#height));
+      for (const path of this.#tunnel.querySelectorAll('path')) path.setAttribute('d', d);
+      this.#wake();
+    }
+
+    /** Where the crab should be: high on the screen at first, lower towards the end */
+    #goal() {
+      const top = this.#ground.getBoundingClientRect().top;
+      const along = Math.max(0, Math.min(1, -top / (this.#height - innerHeight || 1)));
+      const y = innerHeight * (0.42 + along * 0.38) - top;
+      // It only dives in once the beach has mostly scrolled away, so there's never two crabs
+      const under = top < innerHeight * 0.3;
+      return { under, y: under ? Math.min(y, this.#height - 50) : -60 };
+    }
+
+    #wake() {
+      if (!this.#frame) this.#frame = requestAnimationFrame(() => this.#step());
+    }
+
+    #step() {
+      this.#frame = 0;
+      const { under, y: goal } = this.#goal();
+      this.#beachCrab?.toggleAttribute('under', under);
+      // Opening the page partway down: it's already there
+      const from = this.#y ?? goal;
+      const gap = goal - from;
+      const moving = Math.abs(gap) > 0.5;
+      const y = moving ? from + gap * 0.14 : goal;
+      this.#y = y;
+
+      const hidden = this.#height - y;
+      this.#window.style.transform = `translateY(${-hidden}px)`;
+      this.#tunnel.style.transform = `translateY(${hidden}px)`;
+      const x = this.#x(y);
+      const lean = (this.#x(y + 20) - x) * -1.5;
+      this.#digger.style.transform = `translate(${x}px, ${y}px) rotate(${lean.toFixed(1)}deg)`;
+      this.#digger.classList.toggle('digging', Math.abs(gap) > 4);
+
+      for (const { item, y: depth } of this.#buried) {
+        if (y > depth - 10) item.classList.remove('covered');
+      }
+      const next = this.#stopTops.findIndex((stop) => stop > y + 60);
+      const stop = this.#stops[next];
+      const label = stop ? `${stop.label} ↓` : 'Beach ↑';
+      if (this.#sign.textContent !== label) {
+        this.#sign.textContent = label;
+        this.#digger.setAttribute('href', stop ? `#${stop.id}` : '#top');
+      }
+      if (moving) this.#wake();
+    }
+  }
+  customElements.define('dig-tunnel', DigTunnel);
+</script>
+
+<style>
+  /* In the page's side margin, however narrow that is */
+  dig-tunnel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6vw;
+    /* The crab comes and goes through the top edge, under the beach */
+    clip-path: inset(0 -100vw 0 0);
+    pointer-events: none;
+  }
+  dig-tunnel[hidden] {
+    display: none;
+  }
+  .window {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  [data-tunnel] {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  path {
+    --bore: clamp(9px, 2.4vw, 30px);
+    fill: none;
+    stroke-linejoin: round;
+  }
+  .hole {
+    stroke: rgb(30 16 24 / 0.6);
+    stroke-width: var(--bore);
+  }
+  /* A lighter edge, so the hole still shows where the ground itself is dark */
+  .rim {
+    stroke: rgb(255 226 190 / 0.16);
+    stroke-width: calc(var(--bore) + 4px);
+  }
+  .digger {
+    position: absolute;
+    left: 0;
+    top: 0;
+    text-decoration: none;
+  }
+  .crab {
+    display: block;
+    width: clamp(22px, 5.4vw, 58px);
+    translate: -50% -50%;
+  }
+  .sign {
+    display: none;
+  }
+  @media (min-width: 1240px) {
+    dig-tunnel {
+      left: calc(50% - 480px - 106px);
+      width: 84px;
+    }
+    .digger {
+      pointer-events: auto;
+    }
+    .sign {
+      position: absolute;
+      left: 0;
+      top: 26px;
+      display: block;
+      translate: -50% 0;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      background: #f0dcb8;
+      color: #3a2620;
+      box-shadow: 0 2px 6px rgb(20 10 15 / 0.4);
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    :global([data-theme='dark']) .sign {
+      background: #3c355c;
+      color: #f1ecf7;
+    }
+  }
+</style>
