@@ -497,6 +497,28 @@ const leg = 'M31 42 L17 45 L11 59 M33 45 L22 50 L19 61 M36 47 L30 53 L29 62';
     outline-offset: 3px;
   }
 
+  /* Intro (see BeachScene): the crab pops up from behind a still edge at its feet,
+     as if out of the sand, and then speaks */
+  :global([data-intro]) .crab {
+    clip-path: inset(-60% -30% 0);
+  }
+  :global([data-intro]) .crab svg {
+    animation: intro-pop 0.45s cubic-bezier(0.3, 1.35, 0.6, 1) 1.95s backwards;
+  }
+  :global([data-intro]) .bubble {
+    animation: intro-speak 0.35s ease-out 2.25s backwards;
+  }
+  @keyframes intro-pop {
+    from {
+      translate: 0 110%;
+    }
+  }
+  @keyframes intro-speak {
+    from {
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .eyes,
     .beacon {

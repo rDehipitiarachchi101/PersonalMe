@@ -56,6 +56,8 @@ const imageUrl = new URL('/og.jpg', Astro.site);
       // iPhones only show :active styles on pages that listen for touches
       document.addEventListener('touchstart', () => {}, { passive: true });
     </script>
+    <!-- Page-specific scripts that must run before the first paint -->
+    <slot name="head" />
   </head>
   <body>
     <slot />

@@ -84,6 +84,16 @@ import '@fontsource/caveat/600.css';
     }
   }
 
+  /* Intro (see BeachScene): just after the switch it points at */
+  :global([data-intro]) .press-note {
+    animation: intro-note 0.4s ease-out 2.4s backwards;
+  }
+  @keyframes intro-note {
+    from {
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .press-note,
     .press-note.show {

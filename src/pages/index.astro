@@ -17,6 +17,34 @@ const projects = await getSortedProjects();
   title={`${site.name} | Portfolio`}
   description={`${site.name}: ${site.titles.join(', ')}. Portfolio and projects.`}
 >
+  <!-- Decide before the first paint whether the beach builds itself. The intro is only CSS
+       animations under [data-intro], so without that attribute the page is simply finished. -->
+  <script is:inline slot="head">
+    (() => {
+      const root = document.documentElement;
+      try {
+        // Once per browser session, counting any visit to this page
+        const seen = sessionStorage.getItem('intro');
+        sessionStorage.setItem('intro', 'seen');
+        if (seen || location.hash) return;
+      } catch {
+        return; // Storage blocked: it would replay on every visit, so never play it
+      }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const events = ['pointerup', 'keydown', 'wheel', 'touchmove', 'scroll', 'pagehide'];
+      const finish = () => {
+        delete root.dataset.intro;
+        for (const type of events) removeEventListener(type, finish);
+      };
+      // On release, not press: a link must not move away in the middle of a click
+      for (const type of events) addEventListener(type, finish, { passive: true });
+      // The animations clean up after themselves; this only tidies the attribute
+      addEventListener('DOMContentLoaded', () => setTimeout(finish, 4000));
+      root.dataset.intro = '';
+    })();
+  </script>
+
   <BeachScene />
 
   <main class="underground">
