@@ -1,0 +1,111 @@
+---
+// During the intro the name starts as random letters that settle, left to right, into the real
+// one. Put it right after the heading. The random letters lie on top, each held in its letter's
+// place, so nothing moves; the real name stays in the page underneath, only see-through.
+// It ends with the intro (data-intro, see index.astro), so skipping that shows the name at once.
+---
+
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const heading = document.currentScript.previousElementSibling;
+    if (!('intro' in root.dataset)) return;
+
+    const FIRST = 350; // ms until the first letter settles
+    const EACH = 45; // ms between letters
+    const SWAP = 65; // ms each random letter stays
+    const pick = (from) => from[Math.floor(Math.random() * from.length)];
+
+    const cover = document.createElement('span');
+    cover.className = 'scramble';
+    cover.ariaHidden = 'true';
+    const letters = [];
+    for (const part of heading.children) {
+      const text = part.firstChild;
+      [...text.data].forEach((letter, i) => {
+        if (letter === ' ') return;
+        const place = document.createRange();
+        place.setStart(text, i);
+        place.setEnd(text, i + 1);
+        const el = document.createElement('span');
+        cover.append(el);
+        letters.push({ letter, place, el });
+      });
+    }
+    heading.append(cover);
+    heading.classList.add('scrambling');
+
+    let start;
+    let swapped = -Infinity;
+    const step = (now) => {
+      start ??= now;
+      const settled = Math.floor((now - start - FIRST) / EACH) + 1;
+      if (!('intro' in root.dataset) || settled >= letters.length) {
+        heading.classList.remove('scrambling');
+        cover.remove();
+        return;
+      }
+      const swap = now - swapped >= SWAP;
+      if (swap) swapped = now;
+      // Measured every time, because the font may still be loading
+      const home = heading.getBoundingClientRect();
+      const size = parseFloat(getComputedStyle(heading).fontSize);
+      const boxes = letters.map(({ place }) => place.getBoundingClientRect());
+      letters.forEach(({ letter, el }, i) => {
+        const box = boxes[i];
+        el.style.left = `${box.left - home.left}px`;
+        el.style.top = `${box.top - home.top}px`;
+        el.style.width = `${box.width}px`;
+        el.style.lineHeight = `${box.height}px`;
+        const done = i < settled;
+        el.classList.toggle('settled', done);
+        if (done) el.textContent = letter;
+        else if (swap) {
+          const capital = letter !== letter.toLowerCase();
+          const narrow = box.width < size * 0.45;
+          el.textContent = pick(
+            capital ? 'ABCDEFGHKLNPRSTUVXYZ' : narrow ? 'fijlrt' : 'abcdeghknopqsuvxyz',
+          );
+        }
+      });
+      requestAnimationFrame(step);
+    };
+    step(performance.now());
+  })();
+</script>
+
+<style is:global>
+  .scramble {
+    display: none;
+  }
+  [data-intro] .scrambling {
+    position: relative;
+  }
+  /* Its own fade-in (BeachScene) keeps running unseen; stopping it would replay it at the end */
+  [data-intro] .scrambling > :not(.scramble) {
+    opacity: 0;
+  }
+  [data-intro] .scrambling .scramble {
+    display: block;
+    position: absolute;
+    inset: 0;
+    animation: scramble-in 0.3s ease-out;
+  }
+  /* Centered on the letter's place, even when the random one is wider */
+  .scramble span {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    opacity: 0.55;
+    transition: opacity 0.25s;
+  }
+  .scramble .settled {
+    justify-content: flex-start;
+    opacity: 1;
+  }
+  @keyframes scramble-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

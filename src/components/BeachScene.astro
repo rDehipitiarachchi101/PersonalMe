@@ -4,6 +4,7 @@
 // The envelope (contact form) and the crumpled resume (opens the PDF) lie on the sand.
 import { site } from '../data/site';
 import CrabBot from './CrabBot.astro';
+import NameScramble from './NameScramble.astro';
 import PressNote from './PressNote.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -31,6 +32,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
         <span class="first-name">{firstName}</span>{' '}
         <span class="last-name">{otherNames.join(' ')}</span>
       </h1>
+      <NameScramble />
       <p class="titles">
         {site.titles.map((t, i) => (
           <>
@@ -1319,7 +1321,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
     /* Slower start for the big pieces, which travel the furthest */
     --drift: cubic-bezier(0.35, 0.35, 0.2, 1);
   }
-  /* 0.0s: the name */
+  /* 0.0s: the name. NameScramble takes this over; it's the fallback if that can't run */
   :global([data-intro]) .first-name,
   :global([data-intro]) .last-name {
     display: inline-block;
