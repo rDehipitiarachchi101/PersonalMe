@@ -1,0 +1,371 @@
+---
+// The drawings for the buried trinkets (data/trinkets.ts), each on a 60 x 60 square.
+// A few come alive: the cat breathes and the worm peeks out all the time, the rest move
+// while their trinket has the class "open" or the mouse is on it (see Buried.astro).
+import type { TrinketKind } from '../data/trinkets';
+
+interface Props {
+  kind: TrinketKind;
+}
+const { kind } = Astro.props;
+---
+
+<svg viewBox="0 0 60 60" aria-hidden="true">
+  {kind === 'shell' && (
+    <g stroke="#9c6f55" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M30 54 L6 26 Q8 7 30 7 T54 26 Z" fill="#f0d9c0" stroke-width="2.4" />
+      <path
+        d="M30 53 L17 10 M30 53 V8 M30 53 L43 10 M30 53 L9 19 M30 53 L51 19"
+        fill="none"
+        stroke-width="1.6"
+      />
+    </g>
+  )}
+  {kind === 'fossil' && (
+    <g fill="none" stroke-linecap="round">
+      <path
+        d="M30 31 q5 -4 7 2 t-6 9 -15 -4 2 -20 26 0 5 27 -30 8"
+        stroke="#e8cda8"
+        stroke-width="7"
+      />
+      <path
+        d="M12 22 l5 3 M22 11 l2 6 M37 9 l-2 6 M49 19 l-6 3 M52 33 l-6 -1 M46 47 l-4 -5 M31 53 v-6 M17 47 l4 -4"
+        stroke="#a57f5f"
+        stroke-width="1.8"
+      />
+    </g>
+  )}
+  {kind === 'chip' && (
+    <g>
+      <path
+        d="M20 15 V6 M30 15 V6 M40 15 V6 M20 45 v9 M30 45 v9 M40 45 v9 M15 20 H6 M15 30 H6 M15 40 H6 M45 20 h9 M45 30 h9 M45 40 h9"
+        stroke="#e9b96b"
+        stroke-width="3"
+        stroke-linecap="round"
+      />
+      <rect x="14" y="14" width="32" height="32" rx="4" fill="#4c7a69" />
+      <rect x="22" y="22" width="16" height="16" rx="2" fill="#1c2436" />
+      <circle cx="26" cy="26" r="1.6" fill="#7ff0e0" />
+    </g>
+  )}
+  {kind === 'piano' && (
+    <g>
+      <rect x="6" y="14" width="48" height="34" rx="3" fill="#f6ead4" />
+      <path d="M18 14 V48 M30 14 V48 M42 14 V48" stroke="#8d7468" stroke-width="1.6" />
+      <path d="M14 14 h8 v20 h-8z M26 14 h8 v20 h-8z M38 14 h8 v20 h-8z" fill="#2b1d2c" />
+    </g>
+  )}
+  {kind === 'boot' && (
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path
+        d="M15 8 H33 L34 28 Q36 34 45 35 Q54 37 54 46 H13 Q15 28 15 8 Z"
+        fill="#b0754a"
+        stroke="#6b4229"
+        stroke-width="2"
+      />
+      <path d="M11 46 H56 V52 H11 Z" fill="#3c2a2c" />
+      <path d="M15 14 H33" stroke="#e8cda8" stroke-width="4" />
+      <path d="M27 21 l8 -1 M28 27 l8 -1 M31 33 l7 -3" stroke="#f0d9c0" stroke-width="2" />
+    </g>
+  )}
+  {kind === 'duck' && (
+    <g>
+      <path
+        d="M8 34 Q14 38 20 34 Q22 28 21 24 A12 12 0 1 1 42 27 Q52 30 54 26 Q56 50 34 51 H26 Q9 50 8 34Z"
+        fill="#f5c53d"
+      />
+      <path d="M27 36 Q36 32 44 37 Q40 45 31 43 Q27 41 27 36Z" fill="#dda521" />
+      <path d="M20 21 L10 23 Q9 27 14 28 L21 27Z" fill="#e8743b" />
+      <circle cx="27" cy="19" r="2.2" fill="#2b1d24" />
+    </g>
+  )}
+  {kind === 'cat' && (
+    <g stroke-linecap="round">
+      <ellipse cx="30" cy="46" rx="27" ry="9" fill="#a9a2a6" />
+      <g class="breath">
+        <path d="M9 42 Q8 20 32 19 Q53 20 52 41 Q50 49 30 49 Q11 49 9 42Z" fill="#e39a55" />
+        <path d="M31 19 l1 7 M39 21 l-1 7 M46 25 l-4 6" stroke="#b96f33" stroke-width="3" />
+        <path d="M8 33 L9 22 L16 27 H22 L29 22 L30 34 Q30 44 19 44 Q8 43 8 33Z" fill="#eda761" />
+        <path d="M13 38 Q19 33 25 38 Q24 44 19 44 Q14 44 13 38Z" fill="#fff4e4" />
+        <path d="M19 27 v4 M15 28 v2 M23 28 v2" stroke="#b96f33" stroke-width="1.6" />
+        <path d="M18 37 h2 l-1 1.4z" fill="#d8707a" stroke="#d8707a" />
+      </g>
+      <path
+        class="asleep"
+        d="M12 34 q2 2 4 0 M22 34 q2 2 4 0"
+        fill="none"
+        stroke="#4a2f25"
+        stroke-width="1.6"
+      />
+      <g class="awake" fill="#4a2f25">
+        <circle cx="14" cy="34" r="2" />
+        <circle cx="24" cy="34" r="2" />
+      </g>
+      <path class="tail" d="M50 42 Q42 51 28 47" fill="none" stroke="#e39a55" stroke-width="6" />
+    </g>
+  )}
+  {kind === 'book' && (
+    <g>
+      <path d="M13 8 H47 V48 H13 Q9 48 9 52 V12 Q9 8 13 8Z" fill="#2f2b45" />
+      <path d="M13 48 H47 V55 H13 Q9 55 9 51.5 Q9 48 13 48Z" fill="#f0e6d2" />
+      <path d="M14 34 H47 V48 H14Z" fill="#1d3a36" />
+      <circle cx="31" cy="30" r="9" fill="#e07a4b" />
+      <path d="M27 12 H35 V42 H27Z" fill="#12101c" />
+    </g>
+  )}
+  {kind === 'cassette' && (
+    <g>
+      <rect x="4" y="13" width="52" height="35" rx="4" fill="#37445e" />
+      <rect x="9" y="18" width="42" height="20" rx="2" fill="#f3e6d2" />
+      <path d="M9 22 H51" stroke="#dd5f3e" stroke-width="3" />
+      <rect x="15" y="25" width="30" height="10" rx="5" fill="#1c2436" />
+      <g class="reel">
+        <circle cx="21" cy="30" r="4" fill="#f3e6d2" />
+        <path d="M21 26 v8 M17 30 h8" stroke="#1c2436" stroke-width="1.6" />
+      </g>
+      <g class="reel">
+        <circle cx="39" cy="30" r="4" fill="#f3e6d2" />
+        <path d="M39 26 v8 M35 30 h8" stroke="#1c2436" stroke-width="1.6" />
+      </g>
+      <path d="M17 48 L20 41 H40 L43 48Z" fill="#27314a" />
+    </g>
+  )}
+  {kind === 'fondue' && (
+    <g stroke-linecap="round">
+      <path d="M40 24 L52 5" stroke="#c9b8a4" stroke-width="2.5" />
+      <path d="M50 9 L55 1" stroke="#dd5f3e" stroke-width="4" />
+      <path d="M9 25 H51 Q51 46 30 46 Q9 46 9 25Z" fill="#c4452f" />
+      <path d="M9 25 H3" stroke="#8c2f20" stroke-width="5" />
+      <ellipse cx="30" cy="25" rx="21" ry="5" fill="#f7d36b" />
+      <path d="M18 28 q1 8 3 8 t2 -7" fill="#f7d36b" />
+      <path d="M18 47 L14 55 M42 47 L46 55 M14 55 H46" stroke="#4a3438" stroke-width="2.5" />
+      <path
+        class="steam"
+        d="M22 17 q-4 -4 0 -8 M31 16 q4 -4 0 -9"
+        fill="none"
+        stroke="#fff4e4"
+        stroke-width="2"
+        opacity="0.7"
+      />
+    </g>
+  )}
+  {kind === 'worm' && (
+    <g>
+      <g class="peek">
+        <path d="M24 60 V25 Q24 14 33 14 Q42 14 42 25 V60Z" fill="#e58b86" />
+        <path d="M24 36 H42 M24 43 H42" stroke="#c96f6f" stroke-width="2" />
+        <circle cx="30" cy="23" r="2.2" fill="#2b1d24" />
+        <circle cx="38" cy="23" r="2.2" fill="#2b1d24" />
+        <path
+          d="M31 28 q3 3 6 0"
+          fill="none"
+          stroke="#2b1d24"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+      </g>
+      <path d="M8 60 Q12 48 22 51 Q32 46 42 50 Q53 48 55 60Z" fill="#3a2230" />
+    </g>
+  )}
+  {kind === 'horseshoe' && (
+    <g fill="none">
+      <path d="M17 52 Q5 8 30 8 T43 52" stroke="#8d95a3" stroke-width="10" />
+      <path d="M17 52 Q5 8 30 8 T43 52" stroke="#c3cad4" stroke-width="3" />
+      <path d="M11 52 H23 M37 52 H49" stroke="#8d95a3" stroke-width="6" />
+      <path
+        d="M14 38 v.1 M14 26 v.1 M21 14 v.1 M39 14 v.1 M46 26 v.1 M46 38 v.1"
+        stroke="#2b1d24"
+        stroke-width="3.4"
+        stroke-linecap="round"
+      />
+    </g>
+  )}
+  {kind === 'globe' && (
+    <g>
+      <circle cx="30" cy="25" r="22" fill="#6fa3c9" />
+      <path d="M10 34 Q30 26 50 34 Q44 47 30 47 Q16 47 10 34Z" fill="#f4f7ff" />
+      <path
+        d="M30 6 V20 M28.5 23 L27 38 H33 L31.5 23"
+        stroke="#4a5468"
+        stroke-width="2"
+        fill="#4a5468"
+      />
+      <circle cx="30" cy="20" r="4.5" fill="#c3cad4" stroke="#4a5468" />
+      <path d="M36 38 v-6 h4 v6 M42 38 v-4 h4 v3 M15 37 v-5 h5 v5" fill="#dd8f6a" />
+      <g class="snow" fill="#fff">
+        <circle cx="18" cy="16" r="1.5" />
+        <circle cx="41" cy="14" r="1.5" />
+        <circle cx="22" cy="26" r="1.3" />
+        <circle cx="40" cy="25" r="1.3" />
+        <circle cx="14" cy="25" r="1.2" />
+      </g>
+      <path
+        d="M14 13 Q19 7 25 6"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2"
+        stroke-linecap="round"
+        opacity="0.8"
+      />
+      <path d="M14 45 H46 L50 56 H10Z" fill="#6b4229" />
+    </g>
+  )}
+  {kind === 'bottle' && (
+    <g transform="rotate(-24 30 30)">
+      <path
+        d="M5 21 H37 Q42 21 45 25 H53 V35 H45 Q42 39 37 39 H5 Q2 39 2 30 T5 21Z"
+        fill="#7fc0a8"
+        opacity="0.85"
+      />
+      <rect x="9" y="25" width="25" height="10" rx="4" fill="#fff4dc" />
+      <path d="M13 28.5 h16 M13 31.5 h11" stroke="#b39b78" stroke-width="1.3" />
+      <rect x="52" y="25.5" width="7" height="9" rx="1.5" fill="#b0754a" />
+      <path d="M7 24 H30" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
+    </g>
+  )}
+  {kind === 'coin' && (
+    <g>
+      <circle cx="30" cy="30" r="22" fill="#d99a2b" />
+      <circle cx="30" cy="30" r="17" fill="#f2c14e" />
+      <path d="M22 30 L30 19 L38 30 L30 41Z" fill="#d99a2b" />
+      <path
+        class="glint"
+        d="M44 10 v10 M39 15 h10"
+        stroke="#fff"
+        stroke-width="2.2"
+        stroke-linecap="round"
+      />
+    </g>
+  )}
+  {kind === 'key' && (
+    <g fill="none" stroke="#c99a4b" stroke-width="5" stroke-linecap="round">
+      <circle cx="17" cy="19" r="10" />
+      <path d="M24 26 L50 52 M41 43 L48 36 M48 50 L54 44" />
+    </g>
+  )}
+  {kind === 'fishbone' && (
+    <g stroke="#f0e6d2" stroke-width="3.2" stroke-linecap="round" fill="none">
+      <path d="M18 31 H48 M25 23 L22 31 L25 39 M33 21 L30 31 L33 41 M41 24 L38 31 L41 38" />
+      <path d="M48 31 L57 22 V40Z" fill="#f0e6d2" />
+      <path d="M18 20 Q4 24 3 31 Q4 38 18 42Z" fill="#f0e6d2" />
+      <path d="M9 28 l4 4 m0 -4 l-4 4" stroke="#4a3438" stroke-width="1.8" />
+    </g>
+  )}
+  {kind === 'anchor' && (
+    <g fill="none" stroke="#7d8798" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="30" cy="10" r="5" />
+      <path d="M30 16 V53 M19 24 H41 M8 36 Q10 53 30 54 Q50 53 52 36 M8 36 l-3 7 M8 36 l7 5 M52 36 l3 7 M52 36 l-7 5" />
+    </g>
+  )}
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  g,
+  path {
+    transform-box: fill-box;
+  }
+  .breath {
+    transform-origin: 50% 100%;
+    animation: trinket-breathe 3.6s ease-in-out infinite;
+  }
+  .awake {
+    opacity: 0;
+  }
+  :global(.lively) .awake {
+    opacity: 1;
+  }
+  :global(.lively) .asleep {
+    opacity: 0;
+  }
+  /* The hole hides the rest of it */
+  .peek {
+    transform-origin: 50% 100%;
+    animation: trinket-peek 7s ease-in-out infinite;
+  }
+  :global(.lively) .peek {
+    animation: none;
+  }
+  .reel {
+    transform-origin: center;
+  }
+  :global(.lively) .reel {
+    animation: trinket-turn 1.6s linear infinite;
+  }
+  :global(.lively) .snow {
+    animation: trinket-snow 1.4s linear infinite;
+  }
+  :global(.lively) .steam {
+    animation: trinket-steam 1.6s ease-out infinite;
+  }
+  .glint {
+    transform-origin: center;
+    animation: trinket-glint 4.5s ease-in-out infinite;
+  }
+  @keyframes trinket-breathe {
+    50% {
+      transform: scaleY(1.05);
+    }
+  }
+  @keyframes trinket-peek {
+    0%,
+    55%,
+    100% {
+      transform: translateY(24px);
+    }
+    65%,
+    90% {
+      transform: none;
+    }
+  }
+  @keyframes trinket-turn {
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+  @keyframes trinket-snow {
+    from {
+      transform: translateY(-6px);
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    to {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+  }
+  @keyframes trinket-steam {
+    from {
+      transform: translateY(4px);
+      opacity: 0;
+    }
+    40% {
+      opacity: 0.8;
+    }
+    to {
+      transform: translateY(-5px);
+      opacity: 0;
+    }
+  }
+  @keyframes trinket-glint {
+    0%,
+    70%,
+    100% {
+      transform: scale(0);
+    }
+    85% {
+      transform: scale(1) rotate(45deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg :is(.breath, .peek, .reel, .snow, .steam, .glint) {
+      animation: none !important;
+    }
+  }
+</style>

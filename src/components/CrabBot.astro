@@ -1,12 +1,13 @@
 ---
 // A robot crab that lives on the beach. Click the sand and it plans a way there, around the
-// papers and the button, then digs up one of the projects. Clicking the crab picks a random spot.
+// papers and the button, then digs up one of the projects: a link down to its card, where you
+// can choose to open it. Clicking the crab picks a random spot.
 import { getSortedProjects } from '../lib/projects';
 import RobotCrab from './RobotCrab.astro';
 
 const finds = (await getSortedProjects()).map((project) => ({
   title: project.data.title,
-  href: `/projects/${project.id}/`,
+  href: `#project-${project.id}`,
 }));
 ---
 
@@ -24,14 +25,13 @@ const finds = (await getSortedProjects()).map((project) => ({
   import { findPath, type Point } from '../lib/path';
 
   const SPEED = 150; // px per second
-  const IN_THE_WAY = ['.resume', '.mail', '.dig'];
+  const IN_THE_WAY = ['.resume', '.mail', '.dig', '.castle'];
 
   class CrabBot extends HTMLElement {
     #finds: { title: string; href: string }[] = JSON.parse(this.dataset.finds!);
     #next = 0;
     #at: Point = { x: 0, y: 0 }; // where its feet are, in px from the sand's top left corner
     #job = 0; // goes up with every new trip, so an older one knows to stop
-    #met = false; // whether the visitor has used it yet
     #still = matchMedia('(prefers-reduced-motion: reduce)');
     #crab = this.querySelector<HTMLElement>('[data-crab]')!;
     #bubble = this.querySelector<HTMLElement>('[data-bubble]')!;
@@ -84,7 +84,7 @@ const finds = (await getSortedProjects()).map((project) => ({
         const thing = this.parentElement!.querySelector(name)?.getBoundingClientRect();
         if (!thing) return [];
         // The bottom quarter of each paper is under the sand
-        const buried = name === '.dig' ? 0 : thing.height * 0.25;
+        const buried = name === '.dig' || name === '.castle' ? 0 : thing.height * 0.25;
         return {
           left: thing.left - box.left - half * 0.85,
           right: thing.right - box.left + half * 0.85,
@@ -130,8 +130,8 @@ const finds = (await getSortedProjects()).map((project) => ({
 
     async #digAt(spot: Point) {
       if (this.hasAttribute('under')) return;
-      this.#met = true;
       const job = ++this.#job;
+      this.#settle();
       this.#say('');
       if (!(await this.#walk(spot, job))) return;
       await this.#dig();
@@ -247,17 +247,17 @@ const finds = (await getSortedProjects()).map((project) => ({
       if (link) {
         const a = document.createElement('a');
         a.href = link.href;
-        a.textContent = `${link.title} →`;
+        a.textContent = `${link.title} ↓`;
         this.#bubble.append(a);
       }
       this.#bubble.classList.toggle('shown', text !== '');
       this.#place();
     }
 
-    /** After a resize, step off anything the crab is now standing on */
+    /** After a resize, step off anything the crab is now standing on, or it could never leave */
     #settle() {
       if (this.#blocker()(this.#at)) this.#at = this.#route(this.#at).at(-1) ?? this.#at;
-      if (!this.#met && this.#blocker()(this.#at)) this.#at = this.#somewhere(0);
+      if (this.#blocker()(this.#at)) this.#at = this.#somewhere(0);
       this.#place();
     }
 
@@ -279,7 +279,8 @@ const finds = (await getSortedProjects()).map((project) => ({
   crab-bot {
     position: absolute;
     inset: 78% 0 0;
-    z-index: 5;
+    /* Above the papers, so they never cover the link in its bubble */
+    z-index: 7;
     pointer-events: none;
   }
   /* It needs JavaScript to move, so without it there's no crab */

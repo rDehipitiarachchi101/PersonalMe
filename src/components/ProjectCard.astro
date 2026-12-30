@@ -127,6 +127,8 @@ const paired = id === 'lean-tracker';
 
 <style>
   .card {
+    /* Links to the card leave a little ground showing above it */
+    scroll-margin-top: 1.5rem;
     display: grid;
     /* minmax(0, …): wide screenshots shrink to fit instead of stretching the card */
     grid-template-columns: minmax(0, 1fr) minmax(170px, 240px);

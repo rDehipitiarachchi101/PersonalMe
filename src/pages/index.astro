@@ -11,6 +11,7 @@ import ContactForm from '../components/ContactForm.astro';
 import DigTunnel from '../components/DigTunnel.astro';
 import ProjectMorph from '../components/ProjectMorph.astro';
 import { site } from '../data/site';
+import { gaps, margin } from '../data/trinkets';
 import { getSortedProjects } from '../lib/projects';
 
 const projects = await getSortedProjects();
@@ -62,11 +63,12 @@ const stops = [
 
   <main class="underground">
     <DigTunnel stops={stops} />
+    <Buried items={margin} margin />
     <div class="inner">
-      <Buried kind="shell" at="72%" first />
+      <Buried items={gaps.experience} first />
       <ExperienceSection />
 
-      <Buried kind="fossil" at="86%" />
+      <Buried items={gaps.projects} />
       <section id="projects" class="projects" aria-labelledby="projects-title">
         <h2 id="projects-title">Projects</h2>
         <p class="lede">Dug up from beneath the sand: current work first, then newest.</p>
@@ -77,11 +79,11 @@ const stops = [
         </div>
       </section>
 
-      <Buried kind="chip" at="64%" />
+      <Buried items={gaps.openSource} />
       <OpenSourceSection />
-      <Buried kind="piano" at="80%" />
+      <Buried items={gaps.skills} />
       <SkillsSection />
-      <Buried kind="boot" at="68%" />
+      <Buried items={gaps.contact} />
       <ContactForm />
     </div>
 

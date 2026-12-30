@@ -1,110 +1,185 @@
 ---
-// Something buried in the gap above a section. The crab uncovers it on the way down
-// (DigTunnel.astro); without the crab it simply lies there.
+// Things buried in the ground (data/trinkets.ts): in the gap above a section, or down the
+// right-hand margin on wide screens. The crab uncovers them on the way down (DigTunnel.astro);
+// without the crab they simply lie there. Point at one, or tap it, to read its note.
+// Extras only, so they're hidden from screen readers; the facts are also on the About page.
+import type { Trinket } from '../data/trinkets';
+import TrinketArt from './TrinketArt.astro';
+
 interface Props {
-  kind: 'shell' | 'fossil' | 'chip' | 'piano' | 'boot';
-  /** How far across the page it lies */
-  at: string;
+  items: Trinket[];
   /** Above the first section, where the gap is the page's own padding */
   first?: boolean;
+  /** Down the margin instead of in a gap */
+  margin?: boolean;
 }
-const { kind, at, first = false } = Astro.props;
+const { items, first = false, margin = false } = Astro.props;
 ---
 
-<div class:list={['spot', { first }]} style={`--at: ${at}`} aria-hidden="true">
-  <svg data-buried viewBox="0 0 60 60">
-    {kind === 'shell' && (
-      <g stroke="#9c6f55" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M30 54 L6 26 Q8 7 30 7 T54 26 Z" fill="#f0d9c0" stroke-width="2.4" />
-        <path
-          d="M30 53 L17 10 M30 53 V8 M30 53 L43 10 M30 53 L9 19 M30 53 L51 19"
-          fill="none"
-          stroke-width="1.6"
-        />
-      </g>
-    )}
-    {kind === 'fossil' && (
-      <g fill="none" stroke-linecap="round">
-        <path
-          d="M30 31 q5 -4 7 2 t-6 9 -15 -4 2 -20 26 0 5 27 -30 8"
-          stroke="#e8cda8"
-          stroke-width="7"
-        />
-        <path
-          d="M12 22 l5 3 M22 11 l2 6 M37 9 l-2 6 M49 19 l-6 3 M52 33 l-6 -1 M46 47 l-4 -5 M31 53 v-6 M17 47 l4 -4"
-          stroke="#a57f5f"
-          stroke-width="1.8"
-        />
-      </g>
-    )}
-    {kind === 'chip' && (
-      <g>
-        <path
-          d="M20 15 V6 M30 15 V6 M40 15 V6 M20 45 v9 M30 45 v9 M40 45 v9 M15 20 H6 M15 30 H6 M15 40 H6 M45 20 h9 M45 30 h9 M45 40 h9"
-          stroke="#e9b96b"
-          stroke-width="3"
-          stroke-linecap="round"
-        />
-        <rect x="14" y="14" width="32" height="32" rx="4" fill="#4c7a69" />
-        <rect x="22" y="22" width="16" height="16" rx="2" fill="#1c2436" />
-        <circle cx="26" cy="26" r="1.6" fill="#7ff0e0" />
-      </g>
-    )}
-    {kind === 'piano' && (
-      <g>
-        <rect x="6" y="14" width="48" height="34" rx="3" fill="#f6ead4" />
-        <path d="M18 14 V48 M30 14 V48 M42 14 V48" stroke="#8d7468" stroke-width="1.6" />
-        <path d="M14 14 h8 v20 h-8z M26 14 h8 v20 h-8z M38 14 h8 v20 h-8z" fill="#2b1d2c" />
-      </g>
-    )}
-    {kind === 'boot' && (
-      <g stroke-linejoin="round" stroke-linecap="round">
-        <path
-          d="M15 8 H33 L34 28 Q36 34 45 35 Q54 37 54 46 H13 Q15 28 15 8 Z"
-          fill="#b0754a"
-          stroke="#6b4229"
-          stroke-width="2"
-        />
-        <path d="M11 46 H56 V52 H11 Z" fill="#3c2a2c" />
-        <path d="M15 14 H33" stroke="#e8cda8" stroke-width="4" />
-        <path d="M27 21 l8 -1 M28 27 l8 -1 M31 33 l7 -3" stroke="#f0d9c0" stroke-width="2" />
-      </g>
-    )}
-  </svg>
+<div class:list={['patch', { first, margin, gap: !margin }]} aria-hidden="true">
+  {items.map(({ kind, note, at }, i) => (
+    <div
+      class:list={['spot', { early: !margin && parseFloat(at) < 50 }]}
+      style={`--at: ${at}; --tilt: ${[8, -10, 5, -6][i % 4]}deg; --shift: ${[0, 34, 12, 46][i % 4]}%`}
+    >
+      <div class="trinket" data-buried>
+        <div class="art">
+          <TrinketArt kind={kind} />
+        </div>
+        <span class="note">{note}</span>
+      </div>
+    </div>
+  ))}
 </div>
 
+<script>
+  // One note at a time: the mouse opens it by pointing, a finger by tapping
+  let open: Element | null = null;
+  function show(trinket: Element | null) {
+    if (trinket === open) return;
+    open?.classList.remove('lively');
+    trinket?.classList.add('lively');
+    open = trinket;
+  }
+  const under = (event: Event) => (event.target as Element).closest('.trinket');
+
+  addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'mouse') show(under(event));
+  });
+  // Not "click": iPhones don't send one for a tap on a plain drawing. A scroll never gets here.
+  addEventListener('pointerup', (event) => {
+    if (event.pointerType === 'mouse') return;
+    const trinket = under(event);
+    show(trinket === open ? null : trinket);
+  });
+</script>
+
 <style>
-  .spot {
-    --gap: clamp(3rem, 7vw, 5rem);
-    --size: calc(var(--gap) - 8px);
+  .gap {
+    --space: clamp(3rem, 7vw, 5rem);
     position: relative;
   }
-  .first {
-    --gap: clamp(2.5rem, 6vw, 5rem);
+  .gap.first {
+    --space: clamp(2.5rem, 6vw, 5rem);
   }
-  svg {
+  .gap .spot {
+    --size: min(var(--space) - 8px, 54px);
     position: absolute;
     left: var(--at);
-    top: calc((var(--gap) - var(--size)) / 2);
-    width: min(var(--size), 54px);
-    rotate: 8deg;
-    filter: drop-shadow(0 3px 3px rgb(20 10 15 / 0.35));
-    pointer-events: none;
+    top: calc((var(--space) - var(--size)) / 2);
+  }
+  .gap.first .spot {
+    top: calc((var(--space) + var(--size)) / -2);
+  }
+  /* Between the cards and the edge of the screen, and only if that's a real margin */
+  .margin {
+    display: none;
+  }
+  @media (min-width: 1240px) {
+    .margin {
+      --size: 58px;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(50% + 480px + 28px);
+      right: 28px;
+      z-index: 1;
+      display: block;
+      pointer-events: none;
+    }
+    .margin .spot {
+      position: absolute;
+      left: min(var(--shift), 100% - var(--size));
+      top: var(--at);
+    }
+  }
+
+  .spot {
+    width: var(--size);
+    height: var(--size);
+  }
+  .trinket {
+    position: relative;
+    pointer-events: auto;
     transition:
       opacity 0.6s,
-      translate 0.6s cubic-bezier(0.22, 0.8, 0.3, 1),
-      rotate 0.6s cubic-bezier(0.22, 0.8, 0.3, 1);
+      translate 0.6s cubic-bezier(0.22, 0.8, 0.3, 1);
   }
-  .first svg {
-    top: calc(0px - var(--size));
+  .art {
+    rotate: var(--tilt);
+    filter: drop-shadow(0 3px 3px rgb(20 10 15 / 0.35));
+    transition: rotate 0.6s cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+  :global([data-theme='dark']) .art {
+    filter: brightness(0.85) drop-shadow(0 3px 3px rgb(0 0 10 / 0.5));
   }
   /* DigTunnel adds this to the ones the crab hasn't reached yet */
-  svg:global(.covered) {
+  .trinket:global(.covered) {
     opacity: 0.12;
     translate: 0 14px;
+    pointer-events: none;
+  }
+  .trinket:global(.covered) .art {
     rotate: -16deg;
   }
-  :global([data-theme='dark']) svg {
-    filter: brightness(0.8) drop-shadow(0 3px 3px rgb(0 0 10 / 0.5));
+  .trinket:global(.lively) .art {
+    animation: wiggle 0.5s ease-in-out;
+  }
+  @keyframes wiggle {
+    25% {
+      rotate: calc(var(--tilt) + 9deg);
+    }
+    60% {
+      rotate: calc(var(--tilt) - 6deg);
+    }
+  }
+
+  /* Matches the crab's speech bubble, in the "press this!" handwriting */
+  .note {
+    position: absolute;
+    right: calc(100% + 8px);
+    top: 50%;
+    z-index: 2;
+    width: max-content;
+    max-width: min(11rem, 44vw);
+    box-sizing: border-box;
+    padding: 0.2rem 0.7rem 0.3rem;
+    border-radius: 10px;
+    background: rgb(30 25 60 / 0.92);
+    color: #f3ecff;
+    font-family: 'Caveat', 'Bradley Hand', cursive;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.1;
+    text-wrap: balance;
+    translate: 6px -50%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.2s,
+      translate 0.2s,
+      visibility 0s 0.2s;
+  }
+  .early .note {
+    right: auto;
+    left: calc(100% + 8px);
+    translate: -6px -50%;
+  }
+  .trinket:global(.lively) .note {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 -50%;
+    transition-delay: 0s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .trinket,
+    .art,
+    .note {
+      transition: none;
+    }
+    .trinket:global(.lively) .art {
+      animation: none;
+    }
   }
 </style>
