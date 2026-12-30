@@ -15,7 +15,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@fontsource-variable/karla": "^5.3.1",
+    "@fontsource-variable/karla": "^6.0.0",
     "@fontsource/caveat": "^5.3.1",
     "@fontsource/young-serif": "^5.3.1",
     "astro": "^7.5.2"
