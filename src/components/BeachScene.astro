@@ -5,6 +5,7 @@
 import { site } from '../data/site';
 import CrabBot from './CrabBot.astro';
 import NameScramble from './NameScramble.astro';
+import Ocean from './Ocean.astro';
 import PressNote from './PressNote.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -248,6 +249,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
         opacity=".85"
       />
     </svg>
+    <Ocean />
   </div>
 
   <div class="haze" aria-hidden="true"></div>
@@ -768,6 +770,21 @@ const [firstName, ...otherNames] = site.name.split(' ');
   }
   :global([data-theme='dark']) .foam {
     opacity: 0.35;
+  }
+  /* While the 3D sea runs (Ocean.astro), it draws its own foam and the boat rides its waves */
+  .sea.deep .foam {
+    opacity: 0;
+  }
+  .sea.deep ~ .boat button {
+    animation: none;
+    transform: translateY(var(--ride, 0)) rotate(var(--lean, 0deg));
+  }
+  .sea.deep ~ .boat .boat-reflection {
+    opacity: 0.22;
+  }
+  .sea.deep ~ .boat .boat-reflection svg {
+    animation: none;
+    transform: translateY(var(--ride, 0)) scaleY(-1) rotate(var(--lean, 0deg));
   }
   .wash,
   .haze {

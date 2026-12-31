@@ -1,0 +1,49 @@
+---
+// The sea in 3D, with a wave that follows the pointer (drawn by lib/ocean.ts). Goes inside
+// .sea in BeachScene, whose flat sea shows until this is ready, and stays when motion is
+// reduced or the browser can't draw it. While it runs, .sea has the class "deep".
+---
+
+<canvas class="ocean"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('.ocean');
+  const beach = document.querySelector<HTMLElement>('.beach');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  async function start() {
+    if (!canvas || !beach || still.matches) return;
+    const stop = new AbortController();
+    still.addEventListener('change', () => stop.abort(), { once: true });
+    canvas.addEventListener('webglcontextlost', () => stop.abort(), { once: true });
+    const { startOcean } = await import('../lib/ocean');
+    if (stop.signal.aborted) return;
+    startOcean(canvas, beach, beach.querySelector<HTMLElement>('.boat'), stop.signal, (running) =>
+      canvas.parentElement?.classList.toggle('deep', running),
+    );
+  }
+
+  // Turned off while the sea runs, motion stops it (above); turned back on, it starts again
+  still.addEventListener('change', start);
+
+  // The page itself comes first
+  if (document.readyState === 'complete') start();
+  else addEventListener('load', start, { once: true });
+</script>
+
+<style>
+  .ocean {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    /* Runs on under the sand, whose edge curves down at the sides */
+    height: 140%;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 1.2s;
+  }
+  :global(.deep) > .ocean {
+    opacity: 1;
+  }
+</style>
