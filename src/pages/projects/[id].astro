@@ -144,8 +144,7 @@ function youtubeEmbed(link: string) {
           <ul class="stats">
             {stats.map((stat) => (
               <li>
-                <strong>{stat.value}</strong>
-                <span>{stat.label}</span>
+                <strong>{stat.value}</strong> {stat.label}
               </li>
             ))}
           </ul>
@@ -228,11 +227,7 @@ function youtubeEmbed(link: string) {
 
       <aside class="tools" aria-label="Tools used">
         <h2>Built with</h2>
-        <ul>
-          {tools.map((tool) => (
-            <li>{tool}</li>
-          ))}
-        </ul>
+        <p>{tools.join(', ')}</p>
       </aside>
 
       <nav class="next">
@@ -332,10 +327,7 @@ function youtubeEmbed(link: string) {
     border-block: 1px solid var(--rule);
   }
   .meta dt {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.9rem;
     color: var(--muted);
   }
   .meta dd {
@@ -350,29 +342,15 @@ function youtubeEmbed(link: string) {
   }
 
   .stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 0.75rem;
-    margin: 1.5rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 2rem;
+    margin: 1rem 0 0;
     padding: 0;
     list-style: none;
   }
-  .stats li {
-    padding: 0.9rem 1rem;
-    border-radius: 12px;
-    background: var(--panel);
-  }
   .stats strong {
-    display: block;
-    /* Young Serif's 11 looks like II, so numbers use the body font */
-    font-weight: 700;
-    font-size: 1.8rem;
-    line-height: 1.1;
     color: var(--accent);
-  }
-  .stats span {
-    font-size: 0.9rem;
-    color: var(--muted);
   }
 
   .demo {
@@ -529,25 +507,16 @@ function youtubeEmbed(link: string) {
     margin-top: 2.5rem;
   }
   .tools h2 {
-    margin: 0 0 0.6rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    margin: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 600;
     color: var(--muted);
   }
-  .tools ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .tools li {
-    padding: 0.25rem 0.6rem;
-    border-radius: 999px;
-    background: var(--chip);
-    font-size: 0.85rem;
+  .tools p {
+    margin: 0.55rem 0 0;
   }
 
   .next {

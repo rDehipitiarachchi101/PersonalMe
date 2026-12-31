@@ -17,15 +17,6 @@ tools:
   - Web Workers
   - Vite
 codeUrl: https://github.com/rDehipitiarachchi101/eval-noir
-stats:
-  - value: '5'
-    label: districts, in learning order
-  - value: '3'
-    label: simulated agent workflows
-  - value: '5'
-    label: failures to inject and catch
-  - value: '13'
-    label: decision cards
 panelColor: '#4a2320'
 screenshots:
   - src: /screenshots/eval-noir/overview-dec-5.webp

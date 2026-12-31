@@ -46,6 +46,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
           </>
         ))}
       </p>
+      <p class="builds">{site.builds}</p>
       <p class="school">
         {site.school.map((part, i) => (
           <>
@@ -59,13 +60,16 @@ const [firstName, ...otherNames] = site.name.split(' ');
           </>
         ))}
       </p>
-      <!-- Jump straight to the parts recruiters want -->
+      <!-- The resume is the one button; the rest are quieter links to the parts recruiters want -->
       <div class="actions">
+        <a class="get-resume" href={site.resumePath} target="_blank" rel="noopener">
+          Resume
+        </a>
         <nav class="jump" aria-label="Sections">
-          <a href="#experience">My experience</a>
-          <a href="#projects">My projects</a>
-          <a href="#skills">My skills</a>
-          <a href="/about">About me</a>
+          <a href="#experience">Experience</a>
+          <a href="#projects">Projects</a>
+          <a href="#skills">Skills</a>
+          <a href="/about">About</a>
         </nav>
         <!-- Profiles: icons from Simple Icons (CC0) -->
         <ul class="social">
@@ -678,6 +682,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
 
   .beach {
     --horizon: 60%;
+    --shortest: 720px; /* on shorter screens the text would reach the water */
     --rw: clamp(40px, 4.5vw, 64px); /* resume width; its height is 1.25x */
     /* Sand grain textures: SVG noise, thresholded into distinct specks */
     --sand-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.28 0 0 0 0 0.17 0 0 0 0 0.1 3.4 0 0 0 -1.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
@@ -685,7 +690,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
     --sand-glint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.0' numOctaves='1' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.98 0 0 0 0 0.92 0 0 3.6 0 -1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
     position: relative;
     height: 100svh;
-    min-height: 560px;
+    min-height: var(--shortest);
     overflow: hidden;
     /* clip, unlike hidden, can't be scrolled by focus or anchor jumps */
     overflow: clip;
@@ -751,7 +756,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
       var(--sand-dark) 0 0 / 180px,
       var(--sand-mid) 30px 60px / 110px,
       var(--grain-coarse) 70px 20px / 90px,
-      linear-gradient(to bottom, #767990, #63667f 45%, #555872 70%, #474863);
+      linear-gradient(to bottom, #737d90, #5f6a80 45%, #515c73 70%, #434e66);
   }
   :global([data-theme='dark']) .sea::after,
   :global([data-theme='dark']) .sand::after {
@@ -788,7 +793,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
   .sky-toggle {
     position: absolute;
     top: clamp(0.75rem, 3vh, 1.75rem);
-    right: calc(min(0.4302 * max(100svh, 560px), 46vw) * 0.5714 + 1.25rem);
+    right: calc(min(0.4302 * max(100svh, var(--shortest)), 46vw) * 0.5714 + 1.25rem);
     z-index: 7;
   }
 
@@ -867,6 +872,12 @@ const [firstName, ...otherNames] = site.name.split(' ');
     font-size: clamp(1rem, 2.2vw, 1.5rem);
     color: #e6e2ff;
   }
+  .builds {
+    margin: 0.35rem 0 0;
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
+    line-height: 1.35;
+    text-wrap: balance;
+  }
   /* Quieter than the titles: context, not a headline */
   .school {
     margin: 0.35rem 0 0;
@@ -887,52 +898,65 @@ const [firstName, ...otherNames] = site.name.split(' ');
       white-space: normal;
     }
   }
+  .get-resume,
+  .jump a {
+    /* 44px tall: easy to tap */
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  /* Paper, like the resume lying on the sand */
+  .get-resume {
+    padding: 0 1.4rem;
+    border-radius: 999px;
+    background: #fff4dc;
+    color: #2b1d24;
+    text-decoration: none;
+    text-shadow: none;
+    transition: background 0.2s;
+  }
   .jump {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 1rem;
   }
   .jump a {
-    padding: 0.5rem 1rem;
-    border-radius: 999px;
-    background: rgb(255 248 236 / 0.14);
-    box-shadow: inset 0 0 0 1px rgb(255 248 236 / 0.45);
+    padding: 0 var(--pad, 0.7rem);
     color: #fff;
-    font-size: clamp(0.85rem, 1.3vw, 1rem);
-    font-weight: 600;
-    text-decoration: none;
-    text-shadow: none;
-    backdrop-filter: blur(4px);
-    transition: background 0.2s;
-  }
-  .jump a:focus-visible {
-    background: rgb(255 248 236 / 0.3);
+    text-decoration: underline 1px rgb(255 255 255 / 0.55);
+    text-underline-offset: 0.3em;
   }
   @media (hover: hover) and (pointer: fine) {
+    .get-resume:hover {
+      background: #fff;
+    }
     .jump a:hover {
-      background: rgb(255 248 236 / 0.3);
+      text-decoration: underline 2px #fff;
     }
   }
+  .get-resume:active,
   .jump a:active,
   .social a:active,
   .sky-link:active {
     scale: 0.97;
   }
-  .jump a:focus-visible {
+  .get-resume:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 3px;
   }
-  /* Section buttons and profile icons share one row that wraps on phones */
+  .jump a:focus-visible {
+    border-radius: 6px;
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+  /* One row on wide screens; on narrower ones the section links drop to a row of their own */
   .actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.25rem 0.6rem;
     margin-top: 1rem;
-  }
-  .actions .jump {
-    margin-top: 0;
   }
   .social {
     display: flex;
@@ -1277,9 +1301,22 @@ const [firstName, ...otherNames] = site.name.split(' ');
     }
   }
 
+  @media (max-width: 1199px) {
+    .jump {
+      order: 1;
+      /* Lines the first word up with the text above it */
+      --pad: 0.7rem;
+      width: calc(100% + 2 * var(--pad));
+      margin: 0 calc(-1 * var(--pad));
+    }
+  }
   @media (max-width: 700px) {
+    /* The text is stacked here, so short phones need more sky to keep it off the horizon */
+    .beach {
+      --shortest: 800px;
+    }
     .intro {
-      top: 6svh;
+      top: min(6svh, 40px);
       right: 6vw;
       max-width: none;
     }
@@ -1289,10 +1326,20 @@ const [firstName, ...otherNames] = site.name.split(' ');
       gap: 0.5rem;
     }
     .portrait {
-      width: 88px;
+      width: 72px;
     }
     .intro h1 {
       font-size: clamp(2rem, 9vw, 2.6rem);
+    }
+    .actions {
+      margin-top: 0.75rem;
+    }
+    .social a {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+    .jump {
+      --pad: 0.5rem;
     }
     .sky-toggle {
       right: 1rem;
@@ -1353,6 +1400,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
   /* 1.1s: photo, text and buttons */
   :global([data-intro]) .portrait,
   :global([data-intro]) .titles,
+  :global([data-intro]) .builds,
   :global([data-intro]) .school,
   :global([data-intro]) .actions {
     animation: intro-up 0.5s var(--glide) 1.1s backwards;
@@ -1360,6 +1408,7 @@ const [firstName, ...otherNames] = site.name.split(' ');
   :global([data-intro]) .titles {
     animation-delay: 1.18s;
   }
+  :global([data-intro]) .builds,
   :global([data-intro]) .school {
     animation-delay: 1.26s;
   }

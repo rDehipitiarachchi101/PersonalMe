@@ -1,0 +1,96 @@
+---
+// A small picture of a project: its first card screenshot, or a drawing for the two without one.
+import type { ProjectLink } from '../lib/skills';
+
+interface Props {
+  project: ProjectLink;
+}
+
+const { id, shot } = Astro.props.project;
+---
+
+<span class="thumb">
+  {shot && (
+    <img
+      src={shot.src}
+      alt=""
+      width={shot.width}
+      height={shot.height}
+      loading="lazy"
+      decoding="async"
+    />
+  )}
+  {id === 'capsule-lean-sensor' && (
+    <svg viewBox="0 0 132 88" aria-hidden="true">
+      <path class="axis" d="M8 44h116" />
+      <path
+        class="raw"
+        d="M8 50l8-14 7 18 9-34 8 16 8-6 7 34 8-12 8 24 9-30 8 8 8-28 8 20 9-18 8 22"
+      />
+      <path class="filtered" d="M8 46c14-4 18-20 32-20s20 38 38 38 20-34 46-26" />
+    </svg>
+  )}
+  {id === 'bytefight-agent' && (
+    <svg viewBox="0 0 88 88" aria-hidden="true">
+      <rect class="board" x="4" y="4" width="80" height="80" rx="5" />
+      <path class="carpet" d="M4 44h60v20H4z" />
+      <path class="axis" d="M24 4v80M44 4v80M64 4v80M4 24h80M4 44h80M4 64h80" />
+      <circle class="mine" cx="54" cy="54" r="7.5" />
+      <circle class="theirs" cx="34" cy="14" r="7.5" />
+    </svg>
+  )}
+</span>
+
+<style>
+  .thumb {
+    --one: #2f62c9;
+    --two: #b4520f;
+    display: grid;
+    place-items: center;
+    height: 104px;
+    border-radius: 10px;
+    background: var(--panel);
+  }
+  :global([data-theme='dark']) .thumb {
+    --one: #7ba4f5;
+    --two: #f0a05a;
+  }
+  img,
+  svg {
+    width: auto;
+    height: 88px;
+    max-width: 90%;
+  }
+  img {
+    object-fit: contain;
+    border-radius: 5px;
+  }
+  path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .axis {
+    stroke: var(--edge);
+  }
+  .raw {
+    stroke: var(--two);
+    stroke-width: 1.5;
+  }
+  .filtered {
+    stroke: var(--one);
+    stroke-width: 4;
+  }
+  .board {
+    fill: var(--chip);
+  }
+  .carpet {
+    fill: #6f9d84;
+  }
+  .mine {
+    fill: var(--one);
+  }
+  .theirs {
+    fill: var(--two);
+  }
+</style>

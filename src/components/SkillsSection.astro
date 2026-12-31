@@ -1,106 +1,94 @@
 ---
-// Skills grid: one box per category, with a chip for each skill. A skill some project used is
-// a button that brings up links to those projects.
+// Skills: one row per category. A skill some project used is a button that opens the row to
+// show those projects.
+import ProjectThumb from './ProjectThumb.astro';
 import { skills } from '../data/skills';
 import { projectsBySkill } from '../lib/skills';
 
 const usedIn = await projectsBySkill();
-const slug = (skill: string) => skill.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const panelId = (skill: string) => `used-${skill.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 ---
 
 <section id="skills" class="skills" aria-labelledby="skills-title">
   <h2 id="skills-title">Skills</h2>
   <p class="lede">Pick an underlined skill to dig up the projects I used it in.</p>
-  <div class="grid">
+  <div class="rows">
     {skills.map((group) => (
       <div class="group">
         <h3>{group.name}</h3>
-        <ul>
-          {group.skills.map((skill) => {
-            const projects = usedIn.get(skill);
-            if (!projects) return <li class="chip">{skill}</li>;
-            const id = `used-${slug(skill)}`;
-            return (
-              <li>
-                {/* A native popover, so it opens and closes even without the script below */}
-                <button type="button" class="chip" popovertarget={id}>
+        <ul class="names">
+          {group.skills.map((skill) => (
+            <li>
+              {usedIn.has(skill) ? (
+                <button type="button" class="skill" popovertarget={panelId(skill)}>
                   {skill}
                 </button>
-                <div class="finds" id={id} popover>
-                  <p>{skill}, used in:</p>
-                  <ul>
-                    {projects.map((project, i) => (
-                      <li style={`--n: ${i}`}>
-                        <a href={`/projects/${project.id}/`}>{project.title}</a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </li>
-            );
-          })}
+              ) : (
+                <span class="skill">{skill}</span>
+              )}
+            </li>
+          ))}
         </ul>
+        {group.skills.map((skill) => {
+          const projects = usedIn.get(skill);
+          return (
+            projects && (
+              /* A popover until the script below turns it into part of the row,
+                 so it still opens without the script */
+              <ul
+                class="finds"
+                id={panelId(skill)}
+                aria-label={`Projects that used ${skill}`}
+                popover
+              >
+                {projects.map((project, i) => (
+                  <li style={`--n: ${i}`}>
+                    <a href={`/projects/${project.id}/`}>
+                      <ProjectThumb project={project} />
+                      {project.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          );
+        })}
       </div>
     ))}
   </div>
 </section>
 
 <script>
-  // Opens next to its chip, and on hover too when there's a mouse
   const section = document.querySelector<HTMLElement>('.skills')!;
-  let closing = 0;
+  const pairs = [...section.querySelectorAll<HTMLButtonElement>('button.skill')].map((button) => ({
+    button,
+    finds: button.popoverTargetElement as HTMLElement,
+  }));
 
-  for (const chip of section.querySelectorAll<HTMLButtonElement>('button.chip')) {
-    const finds = chip.popoverTargetElement as HTMLElement | null;
-    if (!finds) continue;
-
-    const open = () => {
-      clearTimeout(closing);
-      if (finds.matches(':popover-open')) return;
-      finds.showPopover({ source: chip });
-      const at = chip.getBoundingClientRect();
-      const { offsetWidth: width, offsetHeight: height } = finds;
-      const left = Math.min(at.left, innerWidth - width - 12);
-      const above = at.bottom + height + 16 > innerHeight && at.top > height + 16;
-      finds.style.left = `${Math.max(12, left)}px`;
-      finds.style.top = `${above ? at.top - height - 8 : at.bottom + 8}px`;
-    };
-    const closeSoon = () => {
-      clearTimeout(closing);
-      closing = window.setTimeout(() => finds.hidePopover(), 180);
-    };
-
-    let hovered = false; // the mouse already opened it, so a click shouldn't close it
-    chip.addEventListener('click', (event) => {
-      event.preventDefault();
-      if (hovered || !finds.matches(':popover-open')) open();
-      else finds.hidePopover();
-    });
-    for (const part of [chip, finds]) {
-      part.addEventListener('pointerenter', (event) => {
-        if (event.pointerType !== 'mouse') return;
-        hovered = true;
-        open();
-      });
-      part.addEventListener('pointerleave', (event) => {
-        if (event.pointerType !== 'mouse') return;
-        hovered = false;
-        closeSoon();
-      });
+  /** Opens one skill's projects and closes the rest; no skill closes them all */
+  const show = (picked?: HTMLButtonElement) => {
+    for (const { button, finds } of pairs) {
+      finds.hidden = button !== picked;
+      button.setAttribute('aria-expanded', String(button === picked));
     }
-    finds.addEventListener('toggle', (event) => {
-      const shown = (event as ToggleEvent).newState === 'open';
-      chip.classList.toggle('picked', shown);
-      section.classList.toggle('picking', section.querySelector('.picked') !== null);
+    section.classList.toggle('picking', picked !== undefined);
+  };
+
+  for (const { button, finds } of pairs) {
+    finds.removeAttribute('popover');
+    button.removeAttribute('popovertarget');
+    button.setAttribute('aria-controls', finds.id);
+    button.addEventListener('click', () => {
+      const before = button.getBoundingClientRect().top;
+      show(button.ariaExpanded === 'true' ? undefined : button);
+      // A row closing above would pull this one up, so keep it under the pointer
+      const moved = button.getBoundingClientRect().top - before;
+      if (moved) scrollBy({ top: moved, behavior: 'instant' });
+      // Opened below the bottom of the screen: bring it into view
+      if (!finds.hidden) finds.scrollIntoView({ block: 'nearest' });
     });
   }
-
-  // It's placed on the screen, not the page, so it can't follow a scroll
-  addEventListener(
-    'scroll',
-    () => section.querySelector<HTMLElement>(':popover-open')?.hidePopover(),
-    { passive: true },
-  );
+  show();
 </script>
 
 <style>
@@ -118,117 +106,103 @@ const slug = (skill: string) => skill.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     margin: 0.4rem 0 1.25rem;
     color: rgb(243 230 210 / 0.8);
   }
-  /* One card split into boxes: each box draws its right and bottom line,
-     and the card clips the lines along its outer edge */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  .rows {
+    padding: 0.4rem clamp(1.1rem, 3vw, 2rem);
     border-radius: 18px;
-    overflow: hidden;
     background: var(--paper);
+    color: var(--ink);
     box-shadow:
       inset 0 0 0 1px var(--edge),
       0 18px 40px rgb(40 20 20 / 0.25);
   }
   .group {
-    padding: clamp(1rem, 2.5vw, 1.5rem);
-    color: var(--ink);
-    box-shadow:
-      1px 0 0 var(--rule),
-      0 1px 0 var(--rule);
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+    padding: 0.8rem 0;
+  }
+  .group + .group {
+    border-top: 1px solid var(--rule);
   }
   h3 {
-    margin: 0 0 0.75rem;
+    margin: 0;
     font-size: 1rem;
     font-weight: 600;
+    line-height: 2rem;
     color: var(--muted);
   }
   ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .chip {
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.35rem;
+  }
+  .skill {
     display: block;
     margin: 0;
-    padding: 0.3rem 0.75rem;
+    padding: 0;
     border: 0;
-    border-radius: 999px;
-    background: var(--chip);
-    box-shadow: inset 0 0 0 1px var(--edge);
+    background: none;
     color: inherit;
     font: inherit;
-    font-size: 0.9rem;
-    transition:
-      opacity 0.2s,
-      background-color 0.2s,
-      color 0.2s,
-      translate 0.2s,
-      scale 0.12s ease-out;
+    line-height: 2rem;
+    transition: color 0.2s;
   }
   /* Same dotted line as the quick facts on the About page: there's something behind it */
-  button.chip {
+  button.skill {
     cursor: pointer;
-    text-decoration: underline dotted;
+    text-decoration: underline dotted 2px;
     text-decoration-color: var(--accent);
     text-underline-offset: 0.25em;
   }
-  button.chip:focus-visible {
+  button.skill:focus-visible,
+  .finds a:focus-visible {
     outline: 2px solid var(--link);
     outline-offset: 2px;
+    border-radius: 4px;
   }
-  .skills:global(.picking) .chip:not(:global(.picked)) {
-    opacity: 0.5;
+  .picking .skill {
+    color: var(--muted);
   }
-  .chip:global(.picked) {
-    background: var(--accent);
-    color: #fff;
-    text-decoration-color: transparent;
-    translate: 0 -2px;
-  }
-  :global([data-theme='dark']) .chip:global(.picked) {
-    color: #1e1b32;
+  .picking .skill[aria-expanded='true'] {
+    color: var(--ink);
+    text-decoration-style: solid;
   }
 
-  .finds {
-    box-sizing: border-box;
-    width: max-content;
-    max-width: min(19rem, calc(100vw - 24px));
-    padding: 0.7rem 0.8rem 0.8rem;
+  .finds:not([popover]) {
+    grid-column: 2;
+    padding: 0.7rem 0 0.5rem;
+    scroll-margin-block: 1.5rem;
+  }
+  .finds:not([popover], [hidden]),
+  .finds:popover-open {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .finds[popover] {
+    margin: auto;
+    padding: 1rem;
     border: 0;
     border-radius: 14px;
-    background: #3a2432;
-    color: #f3e6d2;
-    box-shadow:
-      inset 0 0 0 1px rgb(243 230 210 / 0.22),
-      0 14px 34px rgb(20 8 16 / 0.5);
-    overflow: hidden;
-  }
-  /* Placed by the script; without it, popovers sit in the middle of the screen */
-  .finds[style] {
-    inset: auto;
-    margin: 0;
-  }
-  .finds p {
-    margin: 0 0 0.5rem;
-    font-size: 0.85rem;
-  }
-  .finds a {
-    display: block;
-    padding: 0.4rem 0.75rem;
-    border-radius: 9px;
     background: var(--paper);
     color: var(--ink);
+  }
+  .finds li {
+    width: 148px;
+  }
+  .finds a {
+    display: grid;
+    gap: 0.45rem;
+    color: inherit;
     font-family: var(--font-heading);
     font-size: 0.95rem;
+    line-height: 1.25;
     text-decoration: none;
-  }
-  .finds a:focus-visible {
-    outline: 2px solid #ffd99a;
-    outline-offset: 2px;
   }
   @media (hover: hover) and (pointer: fine) {
     .finds a:hover {
@@ -236,21 +210,37 @@ const slug = (skill: string) => skill.toLowerCase().replace(/[^a-z0-9]+/g, '-');
       text-underline-offset: 0.18em;
     }
   }
-  /* The projects come up from below the edge, one after another */
+  @media (max-width: 640px) {
+    .group {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* Tall enough to tap */
+    .skill {
+      line-height: 2.75rem;
+    }
+    .finds:not([popover]) {
+      grid-column: 1;
+    }
+    .finds li {
+      width: calc(50% - 0.5rem);
+    }
+  }
+
+  /* The projects come up from below, one after another */
   .finds li {
     animation: unearth 0.35s cubic-bezier(0.22, 0.8, 0.3, 1) calc(var(--n) * 0.06s) backwards;
   }
   @keyframes unearth {
     from {
       opacity: 0;
-      translate: 0 2.5rem;
+      translate: 0 1.5rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .finds li {
       animation: none;
     }
-    .chip {
+    .skill {
       transition: none;
     }
   }

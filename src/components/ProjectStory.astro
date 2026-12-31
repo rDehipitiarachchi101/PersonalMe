@@ -152,7 +152,7 @@ const chapters = story.map((chapter) => {
 
   /* At night a bright panel would glare: same hue, much darker, with dimmed shots */
   :global([data-theme='dark']) .shots {
-    background: color-mix(in srgb, var(--panel-color, var(--panel)) 30%, #1e1b32);
+    background: color-mix(in srgb, var(--panel-color, var(--panel)) 30%, #16202e);
   }
   @supports (color: oklch(from red l c h)) {
     :global([data-theme='dark']) .shots {

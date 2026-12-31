@@ -24,10 +24,6 @@ tools:
   - Claude Code
 codeUrl: https://github.com/rDehipitiarachchi101/Leaf-Lore
 stats:
-  - value: '4'
-    label: database tables, versioned with migrations
-  - value: '11'
-    label: REST endpoints so far
   - value: '67'
     label: automated backend tests
 panelColor: '#b9c4a4'

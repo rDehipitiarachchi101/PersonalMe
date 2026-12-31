@@ -19,9 +19,7 @@ stats:
   - value: Top 40%
     label: final tournament placement
   - value: ~80%
-    label: win rate vs. the course's reference bot
-  - value: '64'
-    label: squares tracked by the rat model
+    label: win rate against George, the simplest of the course's three reference bots
 ---
 
 ## The game
@@ -60,10 +58,10 @@ I thought it was too slow for the time limit. I also tried expectimax, then sett
 on iterative-deepening alpha-beta.
 
 After that, the work was measuring. I ran the agent against our older versions and
-against the course's reference bot, read where it lost, and adjusted the scoring
-weights. One change was making it search the rat less often but more carefully.
+against George, the simplest of the course's three reference bots, read where it lost,
+and adjusted the scoring weights. One change was making it search the rat less often but more carefully.
 Another was giving each move more time, because rushed decisions were losing
-games. The final version beat the reference bot about 80% of the time.
+games. The final version beat George about 80% of the time.
 
 ## What I got wrong
 

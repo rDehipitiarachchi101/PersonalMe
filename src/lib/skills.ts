@@ -1,6 +1,13 @@
 import { getSortedProjects } from './projects';
 import { skills, toolsBehind } from '../data/skills';
 
+export interface ProjectLink {
+  id: string;
+  title: string;
+  /** The first screenshot from the project's card, if it has one */
+  shot?: { src: string; width: number; height: number };
+}
+
 /** Which projects used each skill, going by the tools each project lists */
 export async function projectsBySkill() {
   const projects = await getSortedProjects();
@@ -12,7 +19,7 @@ export async function projectsBySkill() {
     if (missing) throw new Error(`Skill "${skill}" counts an unknown project tool "${missing}"`);
   }
 
-  const used = new Map<string, { id: string; title: string }[]>();
+  const used = new Map<string, ProjectLink[]>();
   for (const skill of skills.flatMap((group) => group.skills)) {
     const names = [skill, ...(toolsBehind[skill] ?? [])];
     const matches = projects.filter((project) =>
@@ -21,7 +28,11 @@ export async function projectsBySkill() {
     if (matches.length > 0) {
       used.set(
         skill,
-        matches.map(({ id, data }) => ({ id, title: data.title })),
+        matches.map(({ id, data }) => ({
+          id,
+          title: data.title,
+          shot: data.screenshots.find((shot) => shot.card),
+        })),
       );
     }
   }

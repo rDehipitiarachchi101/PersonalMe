@@ -87,11 +87,7 @@ const paired = id === 'lean-tracker';
   </div>
   <aside class="tools" aria-label="Tools used">
     <h4>Built with</h4>
-    <ul>
-      {tools.map((tool) => (
-        <li>{tool}</li>
-      ))}
-    </ul>
+    <p>{tools.join(', ')}</p>
   </aside>
   {(previews.length > 0 || Loop) && (
     /* A shortcut to the page: hidden from screen readers and Tab, since
@@ -243,7 +239,7 @@ const paired = id === 'lean-tracker';
   }
   /* At night a bright panel would glare: same hue, much darker, with dimmed shots */
   :global([data-theme='dark']) .previews {
-    background: color-mix(in srgb, var(--panel-color, var(--panel)) 30%, #1e1b32);
+    background: color-mix(in srgb, var(--panel-color, var(--panel)) 30%, #16202e);
   }
   @supports (color: oklch(from red l c h)) {
     :global([data-theme='dark']) .previews {
@@ -272,32 +268,18 @@ const paired = id === 'lean-tracker';
     color: var(--accent);
   }
 
-  .tools {
-    padding: 1rem 1.1rem;
-    border-radius: 12px;
-    background: var(--panel);
-    align-self: start;
-  }
   .tools h4 {
-    margin: 0 0 0.6rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    margin: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.9rem;
+    font-weight: 600;
     color: var(--muted);
   }
-  .tools ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-  .tools li {
-    padding: 0.25rem 0.6rem;
-    border-radius: 999px;
-    background: var(--chip);
-    font-size: 0.85rem;
+  .tools p {
+    margin: 0.55rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.65;
   }
 
   @media (max-width: 640px) {

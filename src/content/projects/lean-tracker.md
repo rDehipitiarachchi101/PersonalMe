@@ -17,13 +17,6 @@ tools:
   - MediaPipe Pose
   - MediaRecorder API
   - Android / adb
-stats:
-  - value: '33'
-    label: body landmarks tracked per frame
-  - value: '3'
-    label: lean readings, live
-  - value: '0'
-    label: internet needed to run
 panelColor: '#a9b6d3'
 screenshots:
   - src: /screenshots/lean-tracker/full-view.webp

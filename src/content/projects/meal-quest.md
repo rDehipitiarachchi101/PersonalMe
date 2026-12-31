@@ -24,12 +24,6 @@ tools:
 stats:
   - value: 3 h
     label: from idea to working demo
-  - value: '5'
-    label: people on the team
-  - value: '3'
-    label: layers from calendar to a specific meal
-  - value: $25
-    label: of Claude credits for the whole team
 panelColor: '#5d8064'
 screenshots:
   - src: /screenshots/meal-quest/title.webp

@@ -13,7 +13,6 @@ export type TrinketKind =
   | 'cassette'
   | 'boot'
   | 'fondue'
-  | 'worm'
   | 'horseshoe'
   | 'globe'
   | 'bottle'
@@ -62,7 +61,6 @@ export const gaps = {
 
 /** Down the right-hand margin, where the screen is wide enough to have one */
 export const margin: Trinket[] = [
-  { kind: 'worm', note: 'oh! hi', at: '5%' },
   { kind: 'coin', note: 'finders keepers', at: '15%' },
   { kind: 'horseshoe', note: 'from the lab with the horses', at: '27%' },
   { kind: 'bottle', note: 'the contact form is faster', at: '39%' },

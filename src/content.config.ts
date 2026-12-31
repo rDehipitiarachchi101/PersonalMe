@@ -14,7 +14,9 @@ const projects = defineCollection({
     date: z.coerce.date(),
     summary: z.string(),
     tools: z.array(z.string()).min(1),
-    // Finished projects are listed before in-progress ones.
+    // Listed first, whatever its date. The line under "Projects" describes this one.
+    pinned: z.boolean().default(false),
+    // In-progress projects are listed before finished ones.
     status: z.enum(['done', 'in-progress']).default('done'),
     // Shown in the page header: what I did, who with, and when.
     role: z.string(),
@@ -66,7 +68,8 @@ const projects = defineCollection({
       .string()
       .regex(/^#[0-9a-f]{6}$/, 'Use a six-digit hex color, e.g. #c9d1b8')
       .optional(),
-    // Big-number callouts at the top of the page.
+    // Results worth a glance, in one line at the top of the page. Only numbers that show how
+    // well it works or how it was built; team size and the like belong in the text.
     stats: z
       .array(z.object({ value: z.string(), label: z.string() }))
       .max(4)

@@ -1,6 +1,7 @@
 ---
 title: AccessAble
 date: 2026-12-01
+pinned: true
 summary: >-
   An iOS app that helps blind and low-vision people walk safely. It uses the camera
   and depth sensors to spot obstacles, curbs and approaching people, and announces
@@ -27,10 +28,6 @@ tools:
 stats:
   - value: '10'
     label: features I built
-  - value: 7–9
-    label: on the computer vision subteam
-  - value: 1st
-    label: Overall Best App, Fall 2026 Demo
 panelColor: '#a9c9ca'
 screenshots:
   - src: /screenshots/accessable/demo-walk.webp
